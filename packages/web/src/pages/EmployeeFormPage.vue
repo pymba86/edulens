@@ -5,6 +5,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAudit } from '@/composables/useAudit'
 import { referenceApi } from '@/api/references'
 import { useEmployees } from '@/composables/useEmployees'
+import { formatDate, formatDateTime, toDateInputValue } from '@/utils/dates'
 
 const router = useRouter()
 const route = useRoute()
@@ -17,6 +18,15 @@ const isEditMode = computed(() => Boolean(employeeId.value))
 const positions = ref<Array<{ label: string; value: string }>>([])
 const specialties = ref<Array<{ label: string; value: string }>>([])
 const qualificationCategories = ref<Array<{ label: string; value: string }>>([])
+const qualificationCategoryLabels = ref<Record<string, string>>({})
+const attestationStatusOptions = [
+  { value: 'active', label: 'Действует' },
+  { value: 'expiring', label: 'Истекает' },
+  { value: 'expired', label: 'Просрочена' },
+] as const
+const attestationStatusLabels = Object.fromEntries(
+  attestationStatusOptions.map((item) => [item.value, item.label]),
+) as Record<string, string>
 
 const form = reactive({
   organizationId: organizationId.value,
@@ -24,7 +34,7 @@ const form = reactive({
   lastName: '',
   middleName: '',
   birthDate: '',
-  employmentDate: new Date().toISOString().slice(0, 10),
+  employmentDate: toDateInputValue(),
   dismissalDate: '',
   positionId: '',
   specialtyId: '',
@@ -35,7 +45,7 @@ const form = reactive({
 
 const attestationForm = reactive({
   categoryCode: 'first',
-  attestedAt: new Date().toISOString().slice(0, 10),
+  attestedAt: toDateInputValue(),
   nextAttestationAt: '',
   status: 'active',
   documentName: '',
@@ -45,7 +55,7 @@ const trainingForm = reactive({
   programName: '',
   providerName: '',
   hours: 72,
-  completedAt: new Date().toISOString().slice(0, 10),
+  completedAt: toDateInputValue(),
   nextTrainingAt: '',
 })
 
@@ -70,6 +80,9 @@ onMounted(async () => {
     label: item.name,
     value: item.code,
   }))
+  qualificationCategoryLabels.value = Object.fromEntries(
+    loadedQualificationCategories.map((item) => [item.code, item.name]),
+  )
 
   form.positionId = loadedPositions[0]?.id ?? ''
   form.specialtyId = loadedSpecialties[0]?.id ?? ''
@@ -88,9 +101,13 @@ onMounted(async () => {
       form.firstName = employeesState.employee.value.firstName
       form.lastName = employeesState.employee.value.lastName
       form.middleName = employeesState.employee.value.middleName ?? ''
-      form.birthDate = employeesState.employee.value.birthDate ?? ''
-      form.employmentDate = employeesState.employee.value.employmentDate
-      form.dismissalDate = employeesState.employee.value.dismissalDate ?? ''
+      form.birthDate = employeesState.employee.value.birthDate
+        ? toDateInputValue(employeesState.employee.value.birthDate)
+        : ''
+      form.employmentDate = toDateInputValue(employeesState.employee.value.employmentDate)
+      form.dismissalDate = employeesState.employee.value.dismissalDate
+        ? toDateInputValue(employeesState.employee.value.dismissalDate)
+        : ''
       form.positionId = employeesState.employee.value.positionId
       form.specialtyId = employeesState.employee.value.specialtyId ?? ''
       form.rate = employeesState.employee.value.rate
@@ -185,6 +202,9 @@ const handleDeleteTraining = async (id: string) => {
 
   await employeesState.deleteTraining(employeeId.value, id)
 }
+
+const getAttestationStatusLabel = (status: string) => attestationStatusLabels[status] ?? status
+const getQualificationCategoryLabel = (code: string) => qualificationCategoryLabels.value[code] ?? code
 </script>
 
 <template>
@@ -287,7 +307,15 @@ const handleDeleteTraining = async (id: string) => {
         </label>
         <label class="field">
           <span>Статус</span>
-          <input v-model="attestationForm.status" />
+          <select v-model="attestationForm.status">
+            <option
+              v-for="status in attestationStatusOptions"
+              :key="status.value"
+              :value="status.value"
+            >
+              {{ status.label }}
+            </option>
+          </select>
         </label>
         <label class="field">
           <span>Документ</span>
@@ -301,13 +329,13 @@ const handleDeleteTraining = async (id: string) => {
       <div v-if="employeesState.attestations.value.length" class="record-list">
         <article v-for="item in employeesState.attestations.value" :key="item.id" class="record-card">
           <div class="record-card__top">
-            <strong>{{ item.categoryCode }}</strong>
+            <strong>{{ getQualificationCategoryLabel(item.categoryCode) }}</strong>
             <button class="button button--danger" type="button" @click="handleDeleteAttestation(item.id)">
               Удалить
             </button>
           </div>
-          <p>Аттестация: {{ item.attestedAt }} · Следующая: {{ item.nextAttestationAt ?? '—' }}</p>
-          <small>{{ item.status }}</small>
+          <p>Аттестация: {{ formatDate(item.attestedAt) }} · Следующая: {{ formatDate(item.nextAttestationAt) }}</p>
+          <small>{{ getAttestationStatusLabel(item.status) }}</small>
         </article>
       </div>
       <p v-else>Аттестации пока не добавлены.</p>
@@ -351,7 +379,7 @@ const handleDeleteTraining = async (id: string) => {
             </button>
           </div>
           <p>{{ item.providerName }} · {{ item.hours }} ч.</p>
-          <small>Завершено: {{ item.completedAt }} · Следующее: {{ item.nextTrainingAt ?? '—' }}</small>
+          <small>Завершено: {{ formatDate(item.completedAt) }} · Следующее: {{ formatDate(item.nextTrainingAt) }}</small>
         </article>
       </div>
       <p v-else>Записи о повышении квалификации пока не добавлены.</p>
@@ -362,7 +390,7 @@ const handleDeleteTraining = async (id: string) => {
       <div v-if="audit.auditLogs.value.length" class="record-list">
         <article v-for="log in audit.auditLogs.value" :key="log.id" class="record-card">
           <strong>{{ log.action }}</strong>
-          <p>{{ log.userName ?? 'Система' }} · {{ log.createdAt }}</p>
+          <p>{{ log.userName ?? 'Система' }} · {{ formatDateTime(log.createdAt) }}</p>
           <small>{{ log.entityType }}</small>
         </article>
       </div>

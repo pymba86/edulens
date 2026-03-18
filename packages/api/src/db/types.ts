@@ -25,6 +25,11 @@ export interface UserRolesTable {
   role_id: string
 }
 
+export interface UserOrganizationsTable {
+  user_id: string
+  organization_id: string
+}
+
 export interface OrganizationTypesTable {
   id: Generated<string>
   code: string
@@ -199,6 +204,7 @@ export interface Database {
   users: UsersTable
   roles: RolesTable
   user_roles: UserRolesTable
+  user_organizations: UserOrganizationsTable
   organization_types: OrganizationTypesTable
   organizations: OrganizationsTable
   positions: PositionsTable
@@ -223,6 +229,8 @@ export type DB = Kysely<Database>
 export type UserRow = Selectable<UsersTable>
 export type NewUserRow = Insertable<UsersTable>
 export type UserPatch = Updateable<UsersTable>
+export type UserOrganizationRow = Selectable<UserOrganizationsTable>
+export type NewUserOrganizationRow = Insertable<UserOrganizationsTable>
 
 export type OrganizationRow = Selectable<OrganizationsTable>
 export type NewOrganizationRow = Insertable<OrganizationsTable>

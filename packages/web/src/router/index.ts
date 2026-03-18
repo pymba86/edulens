@@ -12,6 +12,25 @@ import ReferencesPage from '@/pages/ReferencesPage.vue'
 import ReportingPeriodsPage from '@/pages/ReportingPeriodsPage.vue'
 import ReportsPage from '@/pages/ReportsPage.vue'
 
+const getDefaultAuthorizedRoute = () => {
+  const auth = useAuth()
+  const user = auth.currentUser.value
+  const organizationId = user?.organizationId ?? user?.organizations[0]?.id
+
+  if (user?.roleCode === 'organization_operator' && organizationId) {
+    return {
+      name: 'organization',
+      params: {
+        id: organizationId,
+      },
+    }
+  }
+
+  return {
+    name: 'dashboard',
+  }
+}
+
 const routes = [
   {
     path: '/login',
@@ -96,9 +115,7 @@ router.beforeEach(async (to) => {
 
   if (to.meta.public) {
     if (auth.isAuthenticated.value) {
-      return {
-        name: 'dashboard',
-      }
+      return getDefaultAuthorizedRoute()
     }
 
     return true
@@ -113,18 +130,7 @@ router.beforeEach(async (to) => {
   const requiredRoles = Array.isArray(to.meta.roles) ? to.meta.roles as string[] : []
 
   if (requiredRoles.length && !requiredRoles.includes(auth.currentUser.value?.roleCode ?? '')) {
-    if (auth.currentUser.value?.roleCode === 'organization_operator' && auth.currentUser.value.organizationId) {
-      return {
-        name: 'organization',
-        params: {
-          id: auth.currentUser.value.organizationId,
-        },
-      }
-    }
-
-    return {
-      name: 'dashboard',
-    }
+    return getDefaultAuthorizedRoute()
   }
 
   return true

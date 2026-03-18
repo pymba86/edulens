@@ -38,40 +38,44 @@ const riskOperatorOptions: Array<{ value: RiskRuleOperator; label: string }> = [
   { value: '!=', label: '!=' },
 ]
 
+const riskMetricLabels = Object.fromEntries(
+  riskMetricOptions.map((item) => [item.value, item.label]),
+) as Record<string, string>
+
+const riskSeverityLabels = {
+  info: 'Информационный',
+  warning: 'Предупреждение',
+  critical: 'Критический',
+} as const
+
 const organizationTypeForm = reactive({
   id: '',
-  code: '',
   name: '',
 })
 
 const positionForm = reactive({
   id: '',
-  code: '',
   name: '',
   isPedagogical: false,
 })
 
 const specialtyForm = reactive({
   id: '',
-  code: '',
   name: '',
 })
 
 const qualificationCategoryForm = reactive({
   id: '',
-  code: '',
   name: '',
 })
 
 const educationTypeForm = reactive({
   id: '',
-  code: '',
   name: '',
 })
 
 const riskRuleForm = reactive({
   id: '',
-  code: '',
   name: '',
   description: '',
   metricCode: riskMetricOptions[0].value as string,
@@ -91,6 +95,10 @@ const clearFeedback = () => {
   feedbackMessage.value = ''
 }
 
+const getRiskMetricLabel = (metricCode: string) => riskMetricLabels[metricCode] ?? metricCode
+const getRiskSeverityLabel = (severity: RiskRuleReferenceDto['severity']) =>
+  riskSeverityLabels[severity] ?? severity
+
 const runAction = async (action: () => Promise<void>, successMessage: string) => {
   clearFeedback()
 
@@ -104,38 +112,32 @@ const runAction = async (action: () => Promise<void>, successMessage: string) =>
 
 const resetOrganizationTypeForm = () => {
   organizationTypeForm.id = ''
-  organizationTypeForm.code = ''
   organizationTypeForm.name = ''
 }
 
 const resetPositionForm = () => {
   positionForm.id = ''
-  positionForm.code = ''
   positionForm.name = ''
   positionForm.isPedagogical = false
 }
 
 const resetSpecialtyForm = () => {
   specialtyForm.id = ''
-  specialtyForm.code = ''
   specialtyForm.name = ''
 }
 
 const resetQualificationCategoryForm = () => {
   qualificationCategoryForm.id = ''
-  qualificationCategoryForm.code = ''
   qualificationCategoryForm.name = ''
 }
 
 const resetEducationTypeForm = () => {
   educationTypeForm.id = ''
-  educationTypeForm.code = ''
   educationTypeForm.name = ''
 }
 
 const resetRiskRuleForm = () => {
   riskRuleForm.id = ''
-  riskRuleForm.code = ''
   riskRuleForm.name = ''
   riskRuleForm.description = ''
   riskRuleForm.metricCode = riskMetricOptions[0].value
@@ -147,14 +149,12 @@ const resetRiskRuleForm = () => {
 
 const startOrganizationTypeEdit = (item: OrganizationTypeReferenceDto) => {
   organizationTypeForm.id = item.id
-  organizationTypeForm.code = item.code
   organizationTypeForm.name = item.name
   clearFeedback()
 }
 
 const startPositionEdit = (item: PositionReferenceDto) => {
   positionForm.id = item.id
-  positionForm.code = item.code
   positionForm.name = item.name
   positionForm.isPedagogical = item.isPedagogical
   clearFeedback()
@@ -162,28 +162,24 @@ const startPositionEdit = (item: PositionReferenceDto) => {
 
 const startSpecialtyEdit = (item: SpecialtyReferenceDto) => {
   specialtyForm.id = item.id
-  specialtyForm.code = item.code
   specialtyForm.name = item.name
   clearFeedback()
 }
 
 const startQualificationCategoryEdit = (item: QualificationCategoryReferenceDto) => {
   qualificationCategoryForm.id = item.id
-  qualificationCategoryForm.code = item.code
   qualificationCategoryForm.name = item.name
   clearFeedback()
 }
 
 const startEducationTypeEdit = (item: EducationTypeReferenceDto) => {
   educationTypeForm.id = item.id
-  educationTypeForm.code = item.code
   educationTypeForm.name = item.name
   clearFeedback()
 }
 
 const startRiskRuleEdit = (item: RiskRuleReferenceDto) => {
   riskRuleForm.id = item.id
-  riskRuleForm.code = item.code
   riskRuleForm.name = item.name
   riskRuleForm.description = item.description ?? ''
   riskRuleForm.metricCode = item.metricCode
@@ -200,12 +196,10 @@ const handleOrganizationTypeSubmit = async () => {
   await runAction(async () => {
     if (organizationTypeForm.id) {
       await references.updateOrganizationType(organizationTypeForm.id, {
-        code: organizationTypeForm.code,
         name: organizationTypeForm.name,
       })
     } else {
       await references.createOrganizationType({
-        code: organizationTypeForm.code,
         name: organizationTypeForm.name,
       })
     }
@@ -220,13 +214,11 @@ const handlePositionSubmit = async () => {
   await runAction(async () => {
     if (positionForm.id) {
       await references.updatePosition(positionForm.id, {
-        code: positionForm.code,
         name: positionForm.name,
         isPedagogical: positionForm.isPedagogical,
       })
     } else {
       await references.createPosition({
-        code: positionForm.code,
         name: positionForm.name,
         isPedagogical: positionForm.isPedagogical,
       })
@@ -242,12 +234,10 @@ const handleSpecialtySubmit = async () => {
   await runAction(async () => {
     if (specialtyForm.id) {
       await references.updateSpecialty(specialtyForm.id, {
-        code: specialtyForm.code,
         name: specialtyForm.name,
       })
     } else {
       await references.createSpecialty({
-        code: specialtyForm.code,
         name: specialtyForm.name,
       })
     }
@@ -262,12 +252,10 @@ const handleQualificationCategorySubmit = async () => {
   await runAction(async () => {
     if (qualificationCategoryForm.id) {
       await references.updateQualificationCategory(qualificationCategoryForm.id, {
-        code: qualificationCategoryForm.code,
         name: qualificationCategoryForm.name,
       })
     } else {
       await references.createQualificationCategory({
-        code: qualificationCategoryForm.code,
         name: qualificationCategoryForm.name,
       })
     }
@@ -282,12 +270,10 @@ const handleEducationTypeSubmit = async () => {
   await runAction(async () => {
     if (educationTypeForm.id) {
       await references.updateEducationType(educationTypeForm.id, {
-        code: educationTypeForm.code,
         name: educationTypeForm.name,
       })
     } else {
       await references.createEducationType({
-        code: educationTypeForm.code,
         name: educationTypeForm.name,
       })
     }
@@ -302,7 +288,6 @@ const handleRiskRuleSubmit = async () => {
   await runAction(async () => {
     if (riskRuleForm.id) {
       await references.updateRiskRule(riskRuleForm.id, {
-        code: riskRuleForm.code,
         name: riskRuleForm.name,
         description: riskRuleForm.description || null,
         metricCode: riskRuleForm.metricCode,
@@ -313,7 +298,6 @@ const handleRiskRuleSubmit = async () => {
       })
     } else {
       await references.createRiskRule({
-        code: riskRuleForm.code,
         name: riskRuleForm.name,
         description: riskRuleForm.description || null,
         metricCode: riskRuleForm.metricCode,
@@ -444,10 +428,6 @@ onMounted(async () => {
 
       <form class="form-grid" @submit.prevent="handleOrganizationTypeSubmit">
         <label class="field">
-          <span>Код</span>
-          <input v-model="organizationTypeForm.code" required placeholder="school" />
-        </label>
-        <label class="field">
           <span>Наименование</span>
           <input v-model="organizationTypeForm.name" required placeholder="Школа" />
         </label>
@@ -463,7 +443,6 @@ onMounted(async () => {
         <article v-for="item in references.organizationTypes.value" :key="item.id" class="reference-card">
           <div>
             <strong>{{ item.name }}</strong>
-            <p>Код: {{ item.code }}</p>
           </div>
           <div class="reference-actions">
             <button class="button button--secondary" type="button" @click="startOrganizationTypeEdit(item)">Изменить</button>
@@ -483,10 +462,6 @@ onMounted(async () => {
       </div>
 
       <form class="form-grid" @submit.prevent="handlePositionSubmit">
-        <label class="field">
-          <span>Код</span>
-          <input v-model="positionForm.code" required placeholder="teacher" />
-        </label>
         <label class="field">
           <span>Наименование</span>
           <input v-model="positionForm.name" required placeholder="Учитель" />
@@ -509,7 +484,6 @@ onMounted(async () => {
         <article v-for="item in references.positions.value" :key="item.id" class="reference-card">
           <div>
             <strong>{{ item.name }}</strong>
-            <p>Код: {{ item.code }}</p>
             <small>{{ item.isPedagogical ? 'Педагогическая' : 'Непедагогическая' }}</small>
           </div>
           <div class="reference-actions">
@@ -531,10 +505,6 @@ onMounted(async () => {
 
       <form class="form-grid" @submit.prevent="handleSpecialtySubmit">
         <label class="field">
-          <span>Код</span>
-          <input v-model="specialtyForm.code" required placeholder="math" />
-        </label>
-        <label class="field">
           <span>Наименование</span>
           <input v-model="specialtyForm.name" required placeholder="Математика" />
         </label>
@@ -550,7 +520,6 @@ onMounted(async () => {
         <article v-for="item in references.specialties.value" :key="item.id" class="reference-card">
           <div>
             <strong>{{ item.name }}</strong>
-            <p>Код: {{ item.code }}</p>
           </div>
           <div class="reference-actions">
             <button class="button button--secondary" type="button" @click="startSpecialtyEdit(item)">Изменить</button>
@@ -570,10 +539,6 @@ onMounted(async () => {
       </div>
 
       <form class="form-grid" @submit.prevent="handleQualificationCategorySubmit">
-        <label class="field">
-          <span>Код</span>
-          <input v-model="qualificationCategoryForm.code" required placeholder="highest" />
-        </label>
         <label class="field">
           <span>Наименование</span>
           <input v-model="qualificationCategoryForm.name" required placeholder="Высшая категория" />
@@ -595,7 +560,6 @@ onMounted(async () => {
         <article v-for="item in references.qualificationCategories.value" :key="item.id" class="reference-card">
           <div>
             <strong>{{ item.name }}</strong>
-            <p>Код: {{ item.code }}</p>
           </div>
           <div class="reference-actions">
             <button class="button button--secondary" type="button" @click="startQualificationCategoryEdit(item)">Изменить</button>
@@ -616,10 +580,6 @@ onMounted(async () => {
 
       <form class="form-grid" @submit.prevent="handleEducationTypeSubmit">
         <label class="field">
-          <span>Код</span>
-          <input v-model="educationTypeForm.code" required placeholder="higher" />
-        </label>
-        <label class="field">
           <span>Наименование</span>
           <input v-model="educationTypeForm.name" required placeholder="Высшее образование" />
         </label>
@@ -635,7 +595,6 @@ onMounted(async () => {
         <article v-for="item in references.educationTypes.value" :key="item.id" class="reference-card">
           <div>
             <strong>{{ item.name }}</strong>
-            <p>Код: {{ item.code }}</p>
           </div>
           <div class="reference-actions">
             <button class="button button--secondary" type="button" @click="startEducationTypeEdit(item)">Изменить</button>
@@ -655,10 +614,6 @@ onMounted(async () => {
       </div>
 
       <form class="form-grid form-grid--risk" @submit.prevent="handleRiskRuleSubmit">
-        <label class="field">
-          <span>Код</span>
-          <input v-model="riskRuleForm.code" required placeholder="low_staffing" />
-        </label>
         <label class="field">
           <span>Наименование</span>
           <input v-model="riskRuleForm.name" required placeholder="Низкая укомплектованность" />
@@ -712,10 +667,9 @@ onMounted(async () => {
         <article v-for="item in references.riskRules.value" :key="item.id" class="reference-card">
           <div>
             <strong>{{ item.name }}</strong>
-            <p>Код: {{ item.code }}</p>
             <small>
-              {{ item.metricCode }} {{ item.operator }} {{ item.threshold }}
-              · {{ item.severity }}
+              {{ getRiskMetricLabel(item.metricCode) }} {{ item.operator }} {{ item.threshold }}
+              · {{ getRiskSeverityLabel(item.severity) }}
               · {{ item.isActive ? 'Активно' : 'Выключено' }}
             </small>
           </div>

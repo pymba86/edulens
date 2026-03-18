@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import type { AppBindings } from "../types/app.js";
 
-import { getCurrentUser } from "../utils/auth.js";
+import { getActiveOrganizationId, getCurrentUser } from "../utils/auth.js";
 import { jsonOk } from "../utils/response.js";
 import { AppDeps } from "../deps.js";
 
@@ -16,16 +16,13 @@ const exportSchema = z.object({
 export const createReportRoutes = ({ libraries }: AppDeps) => {
   const router = new Hono<AppBindings>();
 
-  const getScopedOrganizationId = (roleCode: string | undefined, organizationId: string | null | undefined) =>
-    roleCode === "organization_operator" ? organizationId ?? undefined : undefined;
-
   router.get("/summary", async (c) => {
     const currentUser = getCurrentUser(c);
     return jsonOk(
       c,
       await libraries.reports.getSummaryReport(
         c.req.query("reportingPeriodId"),
-        getScopedOrganizationId(currentUser?.roleCode, currentUser?.organizationId),
+        getActiveOrganizationId(currentUser),
       ),
     );
   });
@@ -36,7 +33,7 @@ export const createReportRoutes = ({ libraries }: AppDeps) => {
       c,
       await libraries.reports.exportReport(
         c.req.valid("json"),
-        getScopedOrganizationId(currentUser?.roleCode, currentUser?.organizationId),
+        getActiveOrganizationId(currentUser),
       ),
     );
   });

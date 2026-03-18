@@ -304,6 +304,25 @@ export const runSeed = async () => {
       .onConflict((operation) => operation.columns(['user_id', 'role_id']).doNothing())
       .execute()
 
+    await db
+      .insertInto('user_organizations')
+      .values([
+        {
+          user_id: userIds.schoolOperator,
+          organization_id: organizationIds.school1,
+        },
+        {
+          user_id: userIds.schoolOperator,
+          organization_id: organizationIds.supplementary1,
+        },
+        {
+          user_id: userIds.kindergartenOperator,
+          organization_id: organizationIds.kindergarten1,
+        },
+      ])
+      .onConflict((operation) => operation.columns(['user_id', 'organization_id']).doNothing())
+      .execute()
+
     const employeeIds = {
       schoolTeacherSenior: '11111111-1111-1111-1111-111111111111',
       schoolTeacherYoung: '22222222-2222-2222-2222-222222222222',

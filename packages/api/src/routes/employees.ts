@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import type { AppBindings } from "../types/app.js";
 
-import { getCurrentUser, requireOrganizationAccess } from "../utils/auth.js";
+import { getActiveOrganizationId, getCurrentUser, requireOrganizationAccess } from "../utils/auth.js";
 import { jsonError, jsonOk } from "../utils/response.js";
 import {
   createEmployeeAttestationSchema,
@@ -23,11 +23,15 @@ export const createEmployeeRoutes = ({ libraries }: AppDeps) => {
     const currentUser = getCurrentUser(c);
 
     if (currentUser?.roleCode === "organization_operator") {
+      const organizationId = getActiveOrganizationId(currentUser);
+
+      if (!organizationId) {
+        return jsonOk(c, []);
+      }
+
       return jsonOk(
         c,
-        await libraries.employees.listEmployeesByOrganization(
-          currentUser.organizationId ?? "",
-        ),
+        await libraries.employees.listEmployeesByOrganization(organizationId),
       );
     }
 

@@ -3,7 +3,12 @@ import { zValidator } from "@hono/zod-validator";
 
 import type { AppBindings } from "../types/app.js";
 
-import { getCurrentUser, requireOrganizationAccess, requireRoles } from "../utils/auth.js";
+import {
+  getAccessibleOrganizationIds,
+  getCurrentUser,
+  requireOrganizationAccess,
+  requireRoles,
+} from "../utils/auth.js";
 import { jsonError, jsonOk } from "../utils/response.js";
 import {
   createOrganizationSchema,
@@ -19,9 +24,11 @@ export const createOrganizationRoutes = ({ libraries }: AppDeps) => {
     const organizations = await libraries.organizations.listOrganizations();
 
     if (currentUser?.roleCode === "organization_operator") {
+      const accessibleOrganizationIds = new Set(getAccessibleOrganizationIds(currentUser));
+
       return jsonOk(
         c,
-        organizations.filter((organization) => organization.id === currentUser.organizationId),
+        organizations.filter((organization) => accessibleOrganizationIds.has(organization.id)),
       );
     }
 
@@ -53,17 +60,17 @@ export const createOrganizationRoutes = ({ libraries }: AppDeps) => {
   router.post("/", zValidator("json", createOrganizationSchema), async (c) => {
     const accessError = requireRoles(c, ["admin"]);
 
-      if (accessError) {
-        return accessError;
-      }
+    if (accessError) {
+      return accessError;
+    }
 
-      const currentUser = getCurrentUser(c);
-      const organization = await libraries.organizations.createOrganization(
-        c.req.valid("json"),
-        currentUser?.id,
-      );
-      return jsonOk(c, organization, 201);
-    });
+    const currentUser = getCurrentUser(c);
+    const organization = await libraries.organizations.createOrganization(
+      c.req.valid("json"),
+      currentUser?.id,
+    );
+    return jsonOk(c, organization, 201);
+  });
 
   router.patch(
     "/:id",

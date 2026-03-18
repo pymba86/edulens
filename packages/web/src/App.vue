@@ -16,7 +16,7 @@ const showHeader = computed(() => route.name !== 'login' && auth.isAuthenticated
     <AppHeader v-if="showHeader" />
 
     <main :class="['content', { 'content--auth': !showHeader }]">
-      <RouterView />
+      <RouterView :key="route.fullPath" />
     </main>
   </div>
 </template>

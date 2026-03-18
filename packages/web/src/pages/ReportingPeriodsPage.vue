@@ -2,14 +2,15 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
+import { formatDate, formatDateTime, toDateInputValue } from '@/utils/dates'
 
 const reportingPeriods = useReportingPeriods()
 const selectedPeriodId = ref('')
 
 const createForm = reactive({
   name: '',
-  dateFrom: new Date().toISOString().slice(0, 10),
-  dateTo: new Date().toISOString().slice(0, 10),
+  dateFrom: toDateInputValue(),
+  dateTo: toDateInputValue(),
   status: 'draft' as 'draft' | 'submitted' | 'approved' | 'rejected',
 })
 
@@ -100,7 +101,7 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
         <h2>Периоды</h2>
         <select v-model="selectedPeriodId" class="select">
           <option v-for="period in reportingPeriods.periods.value" :key="period.id" :value="period.id">
-            {{ period.name }} · {{ period.dateFrom }} - {{ period.dateTo }}
+            {{ period.name }} · {{ formatDate(period.dateFrom) }} - {{ formatDate(period.dateTo) }}
           </option>
         </select>
       </div>
@@ -112,7 +113,7 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
           :class="['period-card', { 'period-card--active': period.id === selectedPeriodId }]"
         >
           <strong>{{ period.name }}</strong>
-          <p>{{ period.dateFrom }} - {{ period.dateTo }}</p>
+          <p>{{ formatDate(period.dateFrom) }} - {{ formatDate(period.dateTo) }}</p>
           <small>Статус периода: {{ period.status }}</small>
         </article>
       </div>
@@ -135,8 +136,8 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
             <strong>{{ submission.organizationName }}</strong>
             <p>Статус: {{ submission.status }}</p>
             <small>
-              Отправлено: {{ submission.submittedAt ?? '—' }}
-              · Утверждено: {{ submission.approvedAt ?? '—' }}
+              Отправлено: {{ formatDateTime(submission.submittedAt) }}
+              · Утверждено: {{ formatDateTime(submission.approvedAt) }}
             </small>
           </div>
 

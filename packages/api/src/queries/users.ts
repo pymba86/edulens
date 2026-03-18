@@ -15,6 +15,13 @@ export interface AuthUserWithPasswordRow extends AuthUserRow {
   passwordHash: string
 }
 
+export interface AuthOrganizationRow {
+  id: string
+  name: string
+  shortName: string | null
+  isActive: boolean
+}
+
 export const createUserQueries = (db: DB) => {
   const findAuthUserByEmail = () =>
     db
@@ -56,8 +63,38 @@ export const createUserQueries = (db: DB) => {
     return user as AuthUserRow | undefined
   }
 
+  const listOrganizationsByUserId = async (userId: string): Promise<AuthOrganizationRow[]> => {
+    const organizations = await db
+      .selectFrom('user_organizations')
+      .innerJoin('organizations', 'organizations.id', 'user_organizations.organization_id')
+      .select([
+        'organizations.id as id',
+        'organizations.name as name',
+        'organizations.short_name as shortName',
+        'organizations.is_active as isActive',
+      ])
+      .where('user_organizations.user_id', '=', userId)
+      .orderBy('organizations.name asc')
+      .execute()
+
+    return organizations as AuthOrganizationRow[]
+  }
+
+  const updateActiveOrganization = async (id: string, organizationId: string | null) => {
+    await db
+      .updateTable('users')
+      .set({
+        organization_id: organizationId,
+        updated_at: new Date(),
+      })
+      .where('id', '=', id)
+      .executeTakeFirst()
+  }
+
   return {
     findByEmail,
     findById,
+    listOrganizationsByUserId,
+    updateActiveOrganization,
   }
 }

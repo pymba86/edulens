@@ -4,6 +4,7 @@ import { onMounted, ref, watch } from 'vue'
 import DataTable from '@/components/DataTable.vue'
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { useReports } from '@/composables/useReports'
+import { formatDateTime } from '@/utils/dates'
 
 const reports = useReports()
 const reportingPeriods = useReportingPeriods()
@@ -70,7 +71,7 @@ watch(selectedPeriodId, async () => {
     </header>
 
     <p v-if="reports.summaryReport.value" class="meta">
-      Сформирован: {{ reports.summaryReport.value.generatedAt }}
+      Сформирован: {{ formatDateTime(reports.summaryReport.value.generatedAt) }}
     </p>
 
     <DataTable

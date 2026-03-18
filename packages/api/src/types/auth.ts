@@ -6,4 +6,3 @@ export interface SessionPayload {
   organizationId: string | null
   exp: number
 }
-

@@ -9,6 +9,7 @@ import { useEmployees } from '@/composables/useEmployees'
 import { useOrganizations } from '@/composables/useOrganizations'
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { useStaffing } from '@/composables/useStaffing'
+import { formatDateTime } from '@/utils/dates'
 
 const route = useRoute()
 const organizationId = computed(() => route.params.id as string)
@@ -127,7 +128,7 @@ const handleDeleteStaffing = async (id: string) => {
         </div>
         <div>
           <dt>Создана</dt>
-          <dd>{{ organizationsState.organization.value.createdAt }}</dd>
+          <dd>{{ formatDateTime(organizationsState.organization.value.createdAt) }}</dd>
         </div>
       </dl>
     </section>
@@ -146,8 +147,8 @@ const handleDeleteStaffing = async (id: string) => {
       <div v-if="currentSubmission" class="status-card">
         <strong>Статус отправки: {{ currentSubmission.status }}</strong>
         <p>
-          Отправлено: {{ currentSubmission.submittedAt ?? '—' }}
-          · Проверено: {{ currentSubmission.approvedAt ?? '—' }}
+          Отправлено: {{ formatDateTime(currentSubmission.submittedAt) }}
+          · Проверено: {{ formatDateTime(currentSubmission.approvedAt) }}
         </p>
         <small>{{ currentSubmission.comment ?? 'Без комментария' }}</small>
       </div>
@@ -237,7 +238,7 @@ const handleDeleteStaffing = async (id: string) => {
       <div v-if="audit.auditLogs.value.length" class="employee-list">
         <article v-for="log in audit.auditLogs.value" :key="log.id" class="employee-card">
           <strong>{{ log.action }}</strong>
-          <p>{{ log.userName ?? 'Система' }} · {{ log.createdAt }}</p>
+          <p>{{ log.userName ?? 'Система' }} · {{ formatDateTime(log.createdAt) }}</p>
           <small>{{ log.entityType }}</small>
         </article>
       </div>

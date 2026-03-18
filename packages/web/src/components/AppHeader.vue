@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { RoleCode } from '@edulens/shared'
@@ -9,6 +9,8 @@ import { useAuth } from '@/composables/useAuth'
 const router = useRouter()
 const auth = useAuth()
 const currentUser = computed(() => auth.currentUser.value)
+const selectedOrganizationId = ref('')
+const isSwitchingOrganization = ref(false)
 
 const roleLabels: Record<RoleCode, string> = {
   admin: 'Администратор',
@@ -22,11 +24,55 @@ const roleLabel = computed(() => {
   return roleCode ? roleLabels[roleCode] : ''
 })
 
+const availableOrganizations = computed(() => currentUser.value?.organizations ?? [])
+const activeOrganizationId = computed(
+  () => currentUser.value?.organizationId ?? availableOrganizations.value[0]?.id ?? '',
+)
+const activeOrganization = computed(
+  () => availableOrganizations.value.find((organization) => organization.id === activeOrganizationId.value) ?? null,
+)
+
+watch(
+  activeOrganizationId,
+  (organizationId) => {
+    selectedOrganizationId.value = organizationId
+  },
+  {
+    immediate: true,
+  },
+)
+
 const handleLogout = async () => {
   await auth.logout()
   await router.push({
     name: 'login',
   })
+}
+
+const handleOrganizationSwitch = async () => {
+  if (!selectedOrganizationId.value || selectedOrganizationId.value === activeOrganizationId.value) {
+    return
+  }
+
+  isSwitchingOrganization.value = true
+
+  try {
+    const user = await auth.switchOrganization(selectedOrganizationId.value)
+    const organizationId = user.organizationId ?? user.organizations[0]?.id
+
+    if (organizationId) {
+      await router.push({
+        name: 'organization',
+        params: {
+          id: organizationId,
+        },
+      })
+    }
+  } catch {
+    selectedOrganizationId.value = activeOrganizationId.value
+  } finally {
+    isSwitchingOrganization.value = false
+  }
 }
 
 const navItems = computed(() => {
@@ -43,9 +89,9 @@ const navItems = computed(() => {
   ]
 
   if (user.roleCode === 'organization_operator') {
-    return user.organizationId
+    return activeOrganizationId.value
       ? [
-          { to: `/organizations/${user.organizationId}`, label: 'Моя организация' },
+          { to: `/organizations/${activeOrganizationId.value}`, label: 'Моя организация' },
           ...commonItems,
         ]
       : commonItems
@@ -87,7 +133,27 @@ const navItems = computed(() => {
       <div v-if="currentUser" class="user-block">
         <strong>{{ currentUser.fullName }}</strong>
         <span>{{ roleLabel }}</span>
+        <span v-if="activeOrganization">{{ activeOrganization.shortName ?? activeOrganization.name }}</span>
       </div>
+      <label
+        v-if="currentUser?.roleCode === 'organization_operator' && availableOrganizations.length > 1"
+        class="organization-switcher"
+      >
+        <span>Активная организация</span>
+        <select
+          v-model="selectedOrganizationId"
+          :disabled="isSwitchingOrganization"
+          @change="handleOrganizationSwitch"
+        >
+          <option
+            v-for="organization in availableOrganizations"
+            :key="organization.id"
+            :value="organization.id"
+          >
+            {{ organization.shortName ?? organization.name }}
+          </option>
+        </select>
+      </label>
       <button class="button button--ghost" type="button" @click="handleLogout">
         Выйти
       </button>
@@ -179,6 +245,22 @@ const navItems = computed(() => {
 .user-block span {
   color: #94a3b8;
   font-size: 0.95rem;
+}
+
+.organization-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #cbd5e1;
+}
+
+.organization-switcher select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.8);
+  color: #f8fafc;
 }
 
 .button {

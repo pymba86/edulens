@@ -4,7 +4,13 @@ import { zValidator } from '@hono/zod-validator'
 import type { AppBindings } from '../types/app.js'
 
 import { AppDeps } from '../deps.js'
-import { getCurrentUser, requireOrganizationAccess, requireRoles } from '../utils/auth.js'
+import {
+  canAccessOrganization,
+  getActiveOrganizationId,
+  getCurrentUser,
+  requireOrganizationAccess,
+  requireRoles,
+} from '../utils/auth.js'
 import { jsonError, jsonOk } from '../utils/response.js'
 import {
   createReportingPeriodSchema,
@@ -19,7 +25,7 @@ export const createReportingPeriodRoutes = ({ libraries }: AppDeps) => {
   router.get('/', async (c) => {
     const currentUser = getCurrentUser(c)
     const organizationId = currentUser?.roleCode === 'organization_operator'
-      ? currentUser.organizationId ?? undefined
+      ? getActiveOrganizationId(currentUser)
       : undefined
 
     return jsonOk(c, await libraries.reportingPeriods.listReportingPeriods(organizationId))
@@ -71,10 +77,14 @@ export const createReportingPeriodRoutes = ({ libraries }: AppDeps) => {
 
     const requestedOrganizationId = c.req.query('organizationId')
     const organizationId = currentUser.roleCode === 'organization_operator'
-      ? currentUser.organizationId ?? undefined
+      ? requestedOrganizationId ?? getActiveOrganizationId(currentUser)
       : requestedOrganizationId
 
-    if (requestedOrganizationId && currentUser.roleCode === 'organization_operator' && requestedOrganizationId !== currentUser.organizationId) {
+    if (
+      requestedOrganizationId
+      && currentUser.roleCode === 'organization_operator'
+      && !canAccessOrganization(currentUser, requestedOrganizationId)
+    ) {
       return jsonError(c, 403, 'FORBIDDEN', 'Access denied')
     }
 
@@ -86,7 +96,7 @@ export const createReportingPeriodRoutes = ({ libraries }: AppDeps) => {
 
   router.post('/:id/submit', zValidator('json', submitSubmissionSchema), async (c) => {
     const currentUser = getCurrentUser(c)
-    const organizationId = c.req.valid('json').organizationId ?? currentUser?.organizationId ?? null
+    const organizationId = c.req.valid('json').organizationId ?? getActiveOrganizationId(currentUser) ?? null
 
     if (!organizationId) {
       return jsonError(c, 400, 'INVALID_REQUEST', 'Organization is required')

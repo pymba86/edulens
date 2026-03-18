@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { customAlphabet } from 'nanoid'
 
 import type {
   CreateEducationTypeDto,
@@ -31,8 +32,8 @@ type QualificationCategoryItem = Awaited<ReturnType<Queries['references']['findQ
 type EducationTypeItem = Awaited<ReturnType<Queries['references']['findEducationTypeById']>>
 type RiskRuleItem = Awaited<ReturnType<Queries['references']['findRiskRuleById']>>
 
-const normalizeCode = (value: string) => value.trim().toLowerCase()
 const normalizeName = (value: string) => value.trim()
+const generateCodeSuffix = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 10)
 const requireReferenceResult = <T>(value: T | null, entityLabel: string) => {
   if (!value) {
     throw new Error(`${entityLabel} was not found after mutation`)
@@ -122,17 +123,21 @@ const mapRiskRule = (item: RiskRuleItem): RiskRuleReferenceDto | null => {
   }
 }
 
-const ensureUniqueCode = async (options: {
-  code: string
-  currentId?: string
-  findByCode: (code: string) => Promise<{ id: string } | undefined>
+const generateUniqueCode = async (options: {
   label: string
+  prefix: string
+  findByCode: (code: string) => Promise<{ id: string } | undefined>
 }) => {
-  const existing = await options.findByCode(options.code)
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const code = `${options.prefix}_${generateCodeSuffix()}`
+    const existing = await options.findByCode(code)
 
-  if (existing && existing.id !== options.currentId) {
-    throw new ReferenceConflictError(`${options.label} с кодом "${options.code}" уже существует`)
+    if (!existing) {
+      return code
+    }
   }
+
+  throw new ReferenceConflictError(`Не удалось сгенерировать уникальный код для "${options.label}"`)
 }
 
 export class ReferenceConflictError extends Error {}
@@ -154,11 +159,9 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     payload: CreateOrganizationTypeDto,
     actorUserId?: string | null,
   ) => {
-    const code = normalizeCode(payload.code)
-
-    await ensureUniqueCode({
-      code,
+    const code = await generateUniqueCode({
       label: 'Тип организации',
+      prefix: 'orgtype',
       findByCode: options.queries.references.findOrganizationTypeByCode,
     })
 
@@ -195,19 +198,7 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
       return null
     }
 
-    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
-
-    if (nextCode) {
-      await ensureUniqueCode({
-        code: nextCode,
-        currentId: id,
-        label: 'Тип организации',
-        findByCode: options.queries.references.findOrganizationTypeByCode,
-      })
-    }
-
     await options.queries.references.updateOrganizationType(id, {
-      code: nextCode,
       name: payload.name ? normalizeName(payload.name) : undefined,
     })
 
@@ -268,11 +259,9 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     mapPosition(await options.queries.references.findPositionById(id))
 
   const createPosition = async (payload: CreatePositionDto, actorUserId?: string | null) => {
-    const code = normalizeCode(payload.code)
-
-    await ensureUniqueCode({
-      code,
+    const code = await generateUniqueCode({
       label: 'Должность',
+      prefix: 'position',
       findByCode: options.queries.references.findPositionByCode,
     })
 
@@ -310,19 +299,7 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
       return null
     }
 
-    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
-
-    if (nextCode) {
-      await ensureUniqueCode({
-        code: nextCode,
-        currentId: id,
-        label: 'Должность',
-        findByCode: options.queries.references.findPositionByCode,
-      })
-    }
-
     await options.queries.references.updatePosition(id, {
-      code: nextCode,
       name: payload.name ? normalizeName(payload.name) : undefined,
       is_pedagogical: payload.isPedagogical,
     })
@@ -386,11 +363,9 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     mapSpecialty(await options.queries.references.findSpecialtyById(id))
 
   const createSpecialty = async (payload: CreateSpecialtyDto, actorUserId?: string | null) => {
-    const code = normalizeCode(payload.code)
-
-    await ensureUniqueCode({
-      code,
+    const code = await generateUniqueCode({
       label: 'Специальность',
+      prefix: 'specialty',
       findByCode: options.queries.references.findSpecialtyByCode,
     })
 
@@ -427,19 +402,7 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
       return null
     }
 
-    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
-
-    if (nextCode) {
-      await ensureUniqueCode({
-        code: nextCode,
-        currentId: id,
-        label: 'Специальность',
-        findByCode: options.queries.references.findSpecialtyByCode,
-      })
-    }
-
     await options.queries.references.updateSpecialty(id, {
-      code: nextCode,
       name: payload.name ? normalizeName(payload.name) : undefined,
     })
 
@@ -502,11 +465,9 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     payload: CreateQualificationCategoryDto,
     actorUserId?: string | null,
   ) => {
-    const code = normalizeCode(payload.code)
-
-    await ensureUniqueCode({
-      code,
+    const code = await generateUniqueCode({
       label: 'Квалификационная категория',
+      prefix: 'qualcat',
       findByCode: options.queries.references.findQualificationCategoryByCode,
     })
 
@@ -543,19 +504,7 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
       return null
     }
 
-    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
-
-    if (nextCode) {
-      await ensureUniqueCode({
-        code: nextCode,
-        currentId: id,
-        label: 'Квалификационная категория',
-        findByCode: options.queries.references.findQualificationCategoryByCode,
-      })
-    }
-
     await options.queries.references.updateQualificationCategory(id, {
-      code: nextCode,
       name: payload.name ? normalizeName(payload.name) : undefined,
     })
 
@@ -615,11 +564,9 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     mapEducationType(await options.queries.references.findEducationTypeById(id))
 
   const createEducationType = async (payload: CreateEducationTypeDto, actorUserId?: string | null) => {
-    const code = normalizeCode(payload.code)
-
-    await ensureUniqueCode({
-      code,
+    const code = await generateUniqueCode({
       label: 'Тип образования',
+      prefix: 'edutype',
       findByCode: options.queries.references.findEducationTypeByCode,
     })
 
@@ -656,19 +603,7 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
       return null
     }
 
-    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
-
-    if (nextCode) {
-      await ensureUniqueCode({
-        code: nextCode,
-        currentId: id,
-        label: 'Тип образования',
-        findByCode: options.queries.references.findEducationTypeByCode,
-      })
-    }
-
     await options.queries.references.updateEducationType(id, {
-      code: nextCode,
       name: payload.name ? normalizeName(payload.name) : undefined,
     })
 
@@ -734,11 +669,9 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     mapRiskRule(await options.queries.references.findRiskRuleById(id))
 
   const createRiskRule = async (payload: CreateRiskRuleDto, actorUserId?: string | null) => {
-    const code = normalizeCode(payload.code)
-
-    await ensureUniqueCode({
-      code,
+    const code = await generateUniqueCode({
       label: 'Правило риска',
+      prefix: 'riskrule',
       findByCode: options.queries.references.findRiskRuleByCode,
     })
 
@@ -781,19 +714,7 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
       return null
     }
 
-    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
-
-    if (nextCode) {
-      await ensureUniqueCode({
-        code: nextCode,
-        currentId: id,
-        label: 'Правило риска',
-        findByCode: options.queries.references.findRiskRuleByCode,
-      })
-    }
-
     await options.queries.references.updateRiskRule(id, {
-      code: nextCode,
       name: payload.name ? normalizeName(payload.name) : undefined,
       description: payload.description === undefined ? undefined : payload.description?.trim() || null,
       metric_code: payload.metricCode,

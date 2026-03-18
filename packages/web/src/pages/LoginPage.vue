@@ -13,7 +13,14 @@ const form = reactive({
 })
 
 const handleSubmit = async () => {
-  await auth.login(form)
+  const user = await auth.login(form)
+  const organizationId = user.organizationId ?? user.organizations[0]?.id
+
+  if (user.roleCode === 'organization_operator' && organizationId) {
+    await router.push(`/organizations/${organizationId}`)
+    return
+  }
+
   await router.push('/')
 }
 </script>
@@ -93,4 +100,3 @@ const handleSubmit = async () => {
   color: #b91c1c;
 }
 </style>
-

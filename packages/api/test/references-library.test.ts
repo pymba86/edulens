@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { createReferenceLibrary, ReferenceInUseError } from '../src/libraries/references.js'
 
-test('createOrganizationType normalizes code and writes audit log', async () => {
+test('createOrganizationType generates code and writes audit log', async () => {
   const auditEvents: Array<Record<string, unknown>> = []
   let createdCode = ''
 
@@ -11,13 +11,13 @@ test('createOrganizationType normalizes code and writes audit log', async () => 
     queries: {
       references: {
         findOrganizationTypeByCode: async () => undefined,
-        createOrganizationType: async (payload: { code?: string }) => {
+        createOrganizationType: async (payload: { code?: string; id: string }) => {
           createdCode = payload.code ?? ''
           return payload
         },
         findOrganizationTypeById: async (id: string) => ({
           id,
-          code: 'school',
+          code: createdCode,
           name: 'Школа',
         }),
       },
@@ -30,12 +30,11 @@ test('createOrganizationType normalizes code and writes audit log', async () => 
   })
 
   const created = await library.createOrganizationType({
-    code: 'School',
     name: 'Школа',
   }, 'user-1')
 
-  assert.equal(created?.code, 'school')
-  assert.equal(createdCode, 'school')
+  assert.match(created?.code ?? '', /^orgtype_[a-z0-9]{10}$/)
+  assert.equal(createdCode, created?.code)
   assert.equal(auditEvents.length, 1)
   assert.equal(auditEvents[0]?.action, 'create')
   assert.equal(auditEvents[0]?.entityType, 'organization_type')

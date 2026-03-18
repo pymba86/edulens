@@ -41,6 +41,9 @@ importers:
       kysely:
         specifier: ^0.27.6
         version: 0.27.6
+      nanoid:
+        specifier: ^5.1.7
+        version: 5.1.7
       pg:
         specifier: ^8.13.3
         version: 8.20.0
@@ -84,6 +87,9 @@ importers:
       '@edulens/shared':
         specifier: workspace:*
         version: link:../shared
+      dayjs:
+        specifier: ^1.11.20
+        version: 1.11.20
       vue:
         specifier: ^3.5.13
         version: 3.5.30(typescript@5.9.3)
@@ -696,6 +702,9 @@ packages:
   csstype@3.2.3:
     resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
 
+  dayjs@1.11.20:
+    resolution: {integrity: sha512-YbwwqR/uYpeoP4pu043q+LTDLFBLApUP6VxRihdfNTqu4ubqMlGDLd6ErXhEgsyvY0K6nCs7nggYumAN+9uEuQ==}
+
   de-indent@1.0.2:
     resolution: {integrity: sha512-e/1zu3xH5MQryN2zdVaF0OrdNLUbvWxzMbi+iNA6Bky7l1RoP8a2fIbRocyHclXt/arDrrR6lL3TqFD9pMQTsg==}
 
@@ -781,6 +790,11 @@ packages:
   nanoid@3.3.11:
     resolution: {integrity: sha512-N8SpfPUnUp1bK+PMYW8qSWdl9U+wwNWI4QKxOYDy9JAro3WMX7p2OeVRF9v+347pnakNevPmiHhNmZ2HbFA76w==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
+    hasBin: true
+
+  nanoid@5.1.7:
+    resolution: {integrity: sha512-ua3NDgISf6jdwezAheMOk4mbE1LXjm1DfMUDMuJf4AqxLFK3ccGpgWizwa5YV7Yz9EpXwEaWoRXSb/BnV0t5dQ==}
+    engines: {node: ^18 || >=20}
     hasBin: true
 
   path-browserify@1.0.1:
@@ -1413,6 +1427,8 @@ snapshots:
 
   csstype@3.2.3: {}
 
+  dayjs@1.11.20: {}
+
   de-indent@1.0.2: {}
 
   dotenv@16.6.1: {}
@@ -1517,6 +1533,8 @@ snapshots:
   muggle-string@0.4.1: {}
 
   nanoid@3.3.11: {}
+
+  nanoid@5.1.7: {}
 
   path-browserify@1.0.1: {}
 
