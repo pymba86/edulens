@@ -1,0 +1,7 @@
+{
+  "exec": "pnpm --filter @edulens/shared build && pnpm exec tsc -p tsconfig.build.json && node ./lib/index.js --env .env server || exit 1",
+  "ignore": ["node_modules/**/node_modules"],
+  "watch": ["./src", "../shared/src", ".env"],
+  "ext": "json,js,jsx,ts,tsx,html",
+  "delay": 500
+}

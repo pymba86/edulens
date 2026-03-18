@@ -1,0 +1,39 @@
+{
+  "name": "@edulens/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "pnpm --filter @edulens/shared build",
+    "build": "rm -rf lib && tsc -p tsconfig.build.json",
+    "dev": "rm -rf lib && nodemon",
+    "migrate": "tsx src/index.ts --env .env migrate",
+    "migrate:prod": "node lib/index.js --env .env migrate",
+    "seed": "tsx src/index.ts --env .env seed",
+    "seed:prod": "node lib/index.js --env .env seed",
+    "start": "node lib/index.js --env .env server",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@edulens/shared": "workspace:*",
+    "@edulens/web": "workspace:*",
+    "@hono/node-server": "^1.13.8",
+    "@hono/zod-validator": "^0.4.3",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "hono": "^4.7.4",
+    "kysely": "^0.27.6",
+    "pg": "^8.13.3",
+    "yargs": "^17.6.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/bcryptjs": "^3.0.0",
+    "@types/pg": "8.18.0",
+    "@types/yargs": "17.0.35",
+    "nodemon": "^3.1.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

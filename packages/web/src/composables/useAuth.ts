@@ -1,0 +1,80 @@
+import { computed, ref } from 'vue'
+
+import type { CurrentUserDto, LoginRequestDto } from '@edulens/shared'
+
+import { authApi } from '@/api/auth'
+import { authTokenStorageKey } from '@/api/http'
+
+const currentUser = ref<CurrentUserDto | null>(null)
+const isLoading = ref(false)
+const errorMessage = ref('')
+const initialized = ref(false)
+
+const getStoredToken = () => localStorage.getItem(authTokenStorageKey)
+
+const clearSession = () => {
+  localStorage.removeItem(authTokenStorageKey)
+  currentUser.value = null
+}
+
+export const useAuth = () => {
+  const login = async (payload: LoginRequestDto) => {
+    isLoading.value = true
+    errorMessage.value = ''
+
+    try {
+      const authResult = await authApi.login(payload)
+      localStorage.setItem(authTokenStorageKey, authResult.token)
+      currentUser.value = authResult.user
+      return authResult.user
+    } catch (error) {
+      errorMessage.value = error instanceof Error ? error.message : 'Login failed'
+      throw error
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const initialize = async () => {
+    if (initialized.value) {
+      return
+    }
+
+    const token = getStoredToken()
+
+    if (!token) {
+      initialized.value = true
+      return
+    }
+
+    try {
+      currentUser.value = await authApi.me()
+    } catch {
+      clearSession()
+    } finally {
+      initialized.value = true
+    }
+  }
+
+  const logout = async () => {
+    try {
+      if (getStoredToken()) {
+        await authApi.logout()
+      }
+    } finally {
+      clearSession()
+    }
+  }
+
+  return {
+    currentUser,
+    isLoading,
+    errorMessage,
+    initialized,
+    isAuthenticated: computed(() => Boolean(currentUser.value && getStoredToken())),
+    initialize,
+    login,
+    logout,
+  }
+}
+

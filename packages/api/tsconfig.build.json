@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "paths": {
+      "@edulens/shared": [
+        "../../shared/lib/index.d.ts"
+      ],
+      "@edulens/shared/*": [
+        "../../shared/lib/*"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "edulens",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.6.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "concurrently -n api,web -c blue,green \"pnpm --filter @edulens/api dev\" \"pnpm --filter @edulens/web dev\"",
+    "dev:api": "pnpm --filter @edulens/api dev",
+    "dev:web": "pnpm --filter @edulens/web dev",
+    "serve:app": "pnpm build && pnpm --filter @edulens/api start",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f api postgres",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate": "pnpm --filter @edulens/api migrate",
+    "db:migrate:prod": "pnpm --filter @edulens/api migrate:prod",
+    "db:seed": "pnpm --filter @edulens/api seed",
+    "db:seed:prod": "pnpm --filter @edulens/api seed:prod"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules
+packages/*/node_modules
+.pnpm-store
+.env
+.env.local
+dist
+packages/*/dist
+packages/*/lib
+packages/api/.env
+build
+coverage
+.DS_Store

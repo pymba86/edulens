@@ -1,0 +1,11 @@
+node_modules
+packages/*/node_modules
+.pnpm-store
+dist
+packages/*/dist
+packages/*/lib
+packages/api/.env
+build
+coverage
+.git
+.env
