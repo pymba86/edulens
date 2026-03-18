@@ -113,6 +113,62 @@ export const runSeed = async () => {
       .onConflict((operation) => operation.column('code').doNothing())
       .execute()
 
+    const qualificationCategoryIds = {
+      first: 'qc111111-1111-1111-1111-111111111111',
+      highest: 'qc222222-2222-2222-2222-222222222222',
+      none: 'qc333333-3333-3333-3333-333333333333',
+    }
+
+    await db
+      .insertInto('qualification_categories')
+      .values([
+        {
+          id: qualificationCategoryIds.first,
+          code: 'first',
+          name: 'Первая категория',
+        },
+        {
+          id: qualificationCategoryIds.highest,
+          code: 'highest',
+          name: 'Высшая категория',
+        },
+        {
+          id: qualificationCategoryIds.none,
+          code: 'none',
+          name: 'Без категории',
+        },
+      ])
+      .onConflict((operation) => operation.column('code').doNothing())
+      .execute()
+
+    const educationTypeIds = {
+      higher: 'et111111-1111-1111-1111-111111111111',
+      secondaryProfessional: 'et222222-2222-2222-2222-222222222222',
+      secondaryGeneral: 'et333333-3333-3333-3333-333333333333',
+    }
+
+    await db
+      .insertInto('education_types')
+      .values([
+        {
+          id: educationTypeIds.higher,
+          code: 'higher',
+          name: 'Высшее образование',
+        },
+        {
+          id: educationTypeIds.secondaryProfessional,
+          code: 'secondary_professional',
+          name: 'Среднее профессиональное образование',
+        },
+        {
+          id: educationTypeIds.secondaryGeneral,
+          code: 'secondary_general',
+          name: 'Среднее общее образование',
+        },
+      ])
+      .onConflict((operation) => operation.column('code').doNothing())
+      .execute()
+
     const organizationIds = {
       school1: 'e1111111-1111-1111-1111-111111111111',
       kindergarten1: 'e2222222-2222-2222-2222-222222222222',
@@ -515,6 +571,28 @@ export const runSeed = async () => {
           is_active: true,
         },
         {
+          id: '99999999-1222-2222-2222-222222222222',
+          code: 'high_vacancy',
+          name: 'Высокая доля вакансий',
+          description: 'Доля вакансий превышает 20%',
+          metric_code: 'vacancy_rate',
+          operator: '>',
+          threshold: 20,
+          severity: 'warning',
+          is_active: true,
+        },
+        {
+          id: '99999999-1333-3333-3333-333333333333',
+          code: 'no_young_teachers',
+          name: 'Нет молодых педагогов',
+          description: 'В организации нет педагогов младше порогового возраста',
+          metric_code: 'young_teachers_rate',
+          operator: '=',
+          threshold: 0,
+          severity: 'warning',
+          is_active: true,
+        },
+        {
           id: '99999999-2222-2222-2222-222222222222',
           code: 'aging_staff',
           name: 'Старение кадров',
@@ -522,6 +600,28 @@ export const runSeed = async () => {
           metric_code: 'senior_teachers_rate',
           operator: '>',
           threshold: 40,
+          severity: 'warning',
+          is_active: true,
+        },
+        {
+          id: '99999999-2444-4444-4444-444444444444',
+          code: 'overdue_attestations',
+          name: 'Просроченные аттестации',
+          description: 'Есть сотрудники с просроченной аттестацией',
+          metric_code: 'overdue_attestations',
+          operator: '>',
+          threshold: 0,
+          severity: 'warning',
+          is_active: true,
+        },
+        {
+          id: '99999999-2555-5555-5555-555555555555',
+          code: 'overdue_trainings',
+          name: 'Просроченное повышение квалификации',
+          description: 'Есть сотрудники с просроченным повышением квалификации',
+          metric_code: 'overdue_trainings',
+          operator: '>',
+          threshold: 0,
           severity: 'warning',
           is_active: true,
         },

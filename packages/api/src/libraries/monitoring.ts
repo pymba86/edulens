@@ -2,89 +2,84 @@ import type {
   DashboardMetricDto,
   DashboardSummaryDto,
   MonitoringSummaryRowDto,
+  RiskLevel,
+  RiskRuleOperator,
   RiskEventDto,
 } from "@edulens/shared";
 
 import { roundMetric, safePercent } from "../utils/dates.js";
 import { Queries } from "../deps.js";
 
-const createRiskEvents = (row: MonitoringSummaryRowDto): RiskEventDto[] => {
-  const risks: RiskEventDto[] = [];
+type ActiveRiskRule = Awaited<ReturnType<Queries['references']['listRiskRules']>>[number]
 
-  if (row.staffingRate < 80) {
-    risks.push({
+const metricValueByCode = (row: MonitoringSummaryRowDto, metricCode: string) => {
+  switch (metricCode) {
+    case 'staffing_rate':
+      return row.staffingRate
+    case 'vacancy_rate':
+      return row.vacancyRate
+    case 'young_teachers_rate':
+      return row.youngTeachersRate
+    case 'senior_teachers_rate':
+      return row.seniorTeachersRate
+    case 'overdue_attestations':
+      return row.overdueAttestations
+    case 'overdue_trainings':
+      return row.overdueTrainings
+    case 'total_employees':
+      return row.totalEmployees
+    case 'pedagogical_employees':
+      return row.pedagogicalEmployees
+    default:
+      return null
+  }
+}
+
+const matchesRule = (value: number, operator: RiskRuleOperator, threshold: number) => {
+  switch (operator) {
+    case '<':
+      return value < threshold
+    case '<=':
+      return value <= threshold
+    case '>':
+      return value > threshold
+    case '>=':
+      return value >= threshold
+    case '=':
+      return value === threshold
+    case '!=':
+      return value !== threshold
+    default:
+      return false
+  }
+}
+
+const createRiskEvents = (row: MonitoringSummaryRowDto, riskRules: ActiveRiskRule[]): RiskEventDto[] =>
+  riskRules.flatMap((rule) => {
+    const metricValue = metricValueByCode(row, rule.metricCode)
+
+    if (metricValue === null) {
+      return []
+    }
+
+    if (rule.metricCode === 'young_teachers_rate' && row.pedagogicalEmployees === 0) {
+      return []
+    }
+
+    if (!matchesRule(metricValue, rule.operator as RiskRuleOperator, rule.threshold)) {
+      return []
+    }
+
+    return [{
       organizationId: row.organizationId,
       organizationName: row.organizationName,
-      code: "low_staffing",
-      title: "Низкая укомплектованность",
-      level: "critical",
-      message: "Укомплектованность ниже 80%",
-      metricValue: row.staffingRate,
-    });
-  }
-
-  if (row.vacancyRate > 20) {
-    risks.push({
-      organizationId: row.organizationId,
-      organizationName: row.organizationName,
-      code: "high_vacancy",
-      title: "Высокая доля вакансий",
-      level: "warning",
-      message: "Доля вакансий превышает 20%",
-      metricValue: row.vacancyRate,
-    });
-  }
-
-  if (row.pedagogicalEmployees > 0 && row.youngTeachersRate === 0) {
-    risks.push({
-      organizationId: row.organizationId,
-      organizationName: row.organizationName,
-      code: "no_young_teachers",
-      title: "Нет молодых педагогов",
-      level: "warning",
-      message: "В организации нет педагогов младше порогового возраста",
-      metricValue: row.youngTeachersRate,
-    });
-  }
-
-  if (row.seniorTeachersRate > 40) {
-    risks.push({
-      organizationId: row.organizationId,
-      organizationName: row.organizationName,
-      code: "aging_staff",
-      title: "Высокая доля сотрудников старшей возрастной группы",
-      level: "warning",
-      message: "Доля педагогов старшей возрастной группы превышает 40%",
-      metricValue: row.seniorTeachersRate,
-    });
-  }
-
-  if (row.overdueAttestations > 0) {
-    risks.push({
-      organizationId: row.organizationId,
-      organizationName: row.organizationName,
-      code: "overdue_attestations",
-      title: "Есть просроченные аттестации",
-      level: "warning",
-      message: "Требуется актуализация аттестации сотрудников",
-      metricValue: row.overdueAttestations,
-    });
-  }
-
-  if (row.overdueTrainings > 0) {
-    risks.push({
-      organizationId: row.organizationId,
-      organizationName: row.organizationName,
-      code: "overdue_trainings",
-      title: "Есть просроченное повышение квалификации",
-      level: "warning",
-      message: "Требуется планирование обучения сотрудников",
-      metricValue: row.overdueTrainings,
-    });
-  }
-
-  return risks;
-};
+      code: rule.code,
+      title: rule.name,
+      level: rule.severity as RiskLevel,
+      message: rule.description ?? `Показатель ${rule.metricCode} ${rule.operator} ${rule.threshold}`,
+      metricValue,
+    }]
+  })
 
 export type MonitoringLibrary = ReturnType<typeof createMonitoringLibrary>;
 
@@ -164,7 +159,8 @@ export const createMonitoringLibrary = (options: { queries: Queries }) => {
 
   const getRisks = async (reportingPeriodId?: string, organizationId?: string) => {
     const rows = await getSummary(reportingPeriodId, organizationId);
-    return rows.flatMap(createRiskEvents);
+    const riskRules = (await options.queries.references.listRiskRules()).filter((rule) => rule.isActive)
+    return rows.flatMap((row) => createRiskEvents(row, riskRules));
   };
 
   const getDashboard = async (
@@ -172,7 +168,8 @@ export const createMonitoringLibrary = (options: { queries: Queries }) => {
     organizationId?: string,
   ): Promise<DashboardSummaryDto> => {
     const rows = await getSummary(reportingPeriodId, organizationId);
-    const risks = rows.flatMap(createRiskEvents);
+    const riskRules = (await options.queries.references.listRiskRules()).filter((rule) => rule.isActive)
+    const risks = rows.flatMap((row) => createRiskEvents(row, riskRules));
 
     const organizationsCount = rows.length;
     const employeesCount = rows.reduce(

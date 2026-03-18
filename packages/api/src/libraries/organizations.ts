@@ -25,6 +25,7 @@ const mapOrganizationDetails = (item: OrganizationDetails): OrganizationDetailsD
     id: item.id,
     name: item.name,
     shortName: item.shortName,
+    organizationTypeId: item.organizationTypeId,
     typeName: item.typeName,
     locality: item.locality,
     address: item.address,

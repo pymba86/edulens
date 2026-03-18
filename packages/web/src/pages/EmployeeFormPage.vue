@@ -16,6 +16,7 @@ const isEditMode = computed(() => Boolean(employeeId.value))
 
 const positions = ref<Array<{ label: string; value: string }>>([])
 const specialties = ref<Array<{ label: string; value: string }>>([])
+const qualificationCategories = ref<Array<{ label: string; value: string }>>([])
 
 const form = reactive({
   organizationId: organizationId.value,
@@ -51,9 +52,10 @@ const trainingForm = reactive({
 const submitError = ref('')
 
 onMounted(async () => {
-  const [loadedPositions, loadedSpecialties] = await Promise.all([
+  const [loadedPositions, loadedSpecialties, loadedQualificationCategories] = await Promise.all([
     referenceApi.listPositions(),
     referenceApi.listSpecialties(),
+    referenceApi.listQualificationCategories(),
   ])
 
   positions.value = loadedPositions.map((item) => ({
@@ -64,9 +66,14 @@ onMounted(async () => {
     label: item.name,
     value: item.id,
   }))
+  qualificationCategories.value = loadedQualificationCategories.map((item) => ({
+    label: item.name,
+    value: item.code,
+  }))
 
   form.positionId = loadedPositions[0]?.id ?? ''
   form.specialtyId = loadedSpecialties[0]?.id ?? ''
+  attestationForm.categoryCode = loadedQualificationCategories[0]?.code ?? attestationForm.categoryCode
 
   if (employeeId.value) {
     await Promise.all([
@@ -264,7 +271,11 @@ const handleDeleteTraining = async (id: string) => {
       <form class="grid" @submit.prevent="handleCreateAttestation">
         <label class="field">
           <span>Категория</span>
-          <input v-model="attestationForm.categoryCode" />
+          <select v-model="attestationForm.categoryCode">
+            <option v-for="category in qualificationCategories" :key="category.value" :value="category.value">
+              {{ category.label }}
+            </option>
+          </select>
         </label>
         <label class="field">
           <span>Дата аттестации</span>

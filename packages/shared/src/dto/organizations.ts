@@ -8,6 +8,7 @@ export interface OrganizationListItemDto {
 }
 
 export interface OrganizationDetailsDto extends OrganizationListItemDto {
+  organizationTypeId: string
   address: string | null
   createdAt: string
   updatedAt: string
@@ -23,4 +24,3 @@ export interface CreateOrganizationDto {
 }
 
 export type UpdateOrganizationDto = Partial<CreateOrganizationDto>
-

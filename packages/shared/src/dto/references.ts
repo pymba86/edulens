@@ -1,3 +1,5 @@
+import type { RiskLevel } from '../enums/statuses.js'
+
 export interface OrganizationTypeReferenceDto {
   id: string
   code: string
@@ -15,6 +17,32 @@ export interface SpecialtyReferenceDto {
   id: string
   code: string
   name: string
+}
+
+export interface QualificationCategoryReferenceDto {
+  id: string
+  code: string
+  name: string
+}
+
+export interface EducationTypeReferenceDto {
+  id: string
+  code: string
+  name: string
+}
+
+export type RiskRuleOperator = '<' | '<=' | '>' | '>=' | '=' | '!='
+
+export interface RiskRuleReferenceDto {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  metricCode: string
+  operator: RiskRuleOperator
+  threshold: number
+  severity: RiskLevel
+  isActive: boolean
 }
 
 export interface CreateOrganizationTypeDto {
@@ -38,3 +66,30 @@ export interface CreateSpecialtyDto {
 }
 
 export type UpdateSpecialtyDto = Partial<CreateSpecialtyDto>
+
+export interface CreateQualificationCategoryDto {
+  code: string
+  name: string
+}
+
+export type UpdateQualificationCategoryDto = Partial<CreateQualificationCategoryDto>
+
+export interface CreateEducationTypeDto {
+  code: string
+  name: string
+}
+
+export type UpdateEducationTypeDto = Partial<CreateEducationTypeDto>
+
+export interface CreateRiskRuleDto {
+  code: string
+  name: string
+  description?: string | null
+  metricCode: string
+  operator: RiskRuleOperator
+  threshold: number
+  severity: RiskLevel
+  isActive?: boolean
+}
+
+export type UpdateRiskRuleDto = Partial<CreateRiskRuleDto>

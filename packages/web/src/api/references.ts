@@ -1,12 +1,21 @@
 import type {
+  CreateEducationTypeDto,
   CreateOrganizationTypeDto,
   CreatePositionDto,
+  CreateQualificationCategoryDto,
+  CreateRiskRuleDto,
   CreateSpecialtyDto,
+  EducationTypeReferenceDto,
   OrganizationTypeReferenceDto,
   PositionReferenceDto,
+  QualificationCategoryReferenceDto,
+  RiskRuleReferenceDto,
   SpecialtyReferenceDto,
+  UpdateEducationTypeDto,
   UpdateOrganizationTypeDto,
   UpdatePositionDto,
+  UpdateQualificationCategoryDto,
+  UpdateRiskRuleDto,
   UpdateSpecialtyDto,
 } from '@edulens/shared'
 
@@ -37,6 +46,31 @@ export const createReferenceApi = () => {
   const deleteSpecialty = (id: string) =>
     httpClient.delete<{ id: string }>(`/references/specialties/${id}`)
 
+  const listQualificationCategories = () =>
+    httpClient.get<QualificationCategoryReferenceDto[]>('/references/qualification-categories')
+  const createQualificationCategory = (payload: CreateQualificationCategoryDto) =>
+    httpClient.post<QualificationCategoryReferenceDto>('/references/qualification-categories', payload)
+  const updateQualificationCategory = (id: string, payload: UpdateQualificationCategoryDto) =>
+    httpClient.patch<QualificationCategoryReferenceDto>(`/references/qualification-categories/${id}`, payload)
+  const deleteQualificationCategory = (id: string) =>
+    httpClient.delete<{ id: string }>(`/references/qualification-categories/${id}`)
+
+  const listEducationTypes = () => httpClient.get<EducationTypeReferenceDto[]>('/references/education-types')
+  const createEducationType = (payload: CreateEducationTypeDto) =>
+    httpClient.post<EducationTypeReferenceDto>('/references/education-types', payload)
+  const updateEducationType = (id: string, payload: UpdateEducationTypeDto) =>
+    httpClient.patch<EducationTypeReferenceDto>(`/references/education-types/${id}`, payload)
+  const deleteEducationType = (id: string) =>
+    httpClient.delete<{ id: string }>(`/references/education-types/${id}`)
+
+  const listRiskRules = () => httpClient.get<RiskRuleReferenceDto[]>('/references/risk-rules')
+  const createRiskRule = (payload: CreateRiskRuleDto) =>
+    httpClient.post<RiskRuleReferenceDto>('/references/risk-rules', payload)
+  const updateRiskRule = (id: string, payload: UpdateRiskRuleDto) =>
+    httpClient.patch<RiskRuleReferenceDto>(`/references/risk-rules/${id}`, payload)
+  const deleteRiskRule = (id: string) =>
+    httpClient.delete<{ id: string }>(`/references/risk-rules/${id}`)
+
   return {
     listOrganizationTypes,
     createOrganizationType,
@@ -50,6 +84,18 @@ export const createReferenceApi = () => {
     createSpecialty,
     updateSpecialty,
     deleteSpecialty,
+    listQualificationCategories,
+    createQualificationCategory,
+    updateQualificationCategory,
+    deleteQualificationCategory,
+    listEducationTypes,
+    createEducationType,
+    updateEducationType,
+    deleteEducationType,
+    listRiskRules,
+    createRiskRule,
+    updateRiskRule,
+    deleteRiskRule,
   }
 }
 

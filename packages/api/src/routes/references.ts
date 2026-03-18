@@ -8,11 +8,17 @@ import { ReferenceConflictError, ReferenceInUseError } from '../libraries/refere
 import { getCurrentUser, requireRoles } from '../utils/auth.js'
 import { jsonError, jsonOk } from '../utils/response.js'
 import {
+  createEducationTypeSchema,
   createOrganizationTypeSchema,
   createPositionSchema,
+  createQualificationCategorySchema,
+  createRiskRuleSchema,
   createSpecialtySchema,
+  updateEducationTypeSchema,
   updateOrganizationTypeSchema,
   updatePositionSchema,
+  updateQualificationCategorySchema,
+  updateRiskRuleSchema,
   updateSpecialtySchema,
 } from '../validators/references.js'
 
@@ -239,6 +245,222 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
 
       if (!deleted) {
         return jsonError(c, 404, 'NOT_FOUND', 'Специальность не найдена')
+      }
+
+      return jsonOk(c, { id: c.req.param('id') })
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.get('/qualification-categories', async (c) =>
+    jsonOk(c, await libraries.references.listQualificationCategories()),
+  )
+
+  router.post('/qualification-categories', zValidator('json', createQualificationCategorySchema), async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      return jsonOk(
+        c,
+        await libraries.references.createQualificationCategory(c.req.valid('json'), currentUser?.id),
+        201,
+      )
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.patch('/qualification-categories/:id', zValidator('json', updateQualificationCategorySchema), async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      const category = await libraries.references.updateQualificationCategory(
+        c.req.param('id'),
+        c.req.valid('json'),
+        currentUser?.id,
+      )
+
+      if (!category) {
+        return jsonError(c, 404, 'NOT_FOUND', 'Квалификационная категория не найдена')
+      }
+
+      return jsonOk(c, category)
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.delete('/qualification-categories/:id', async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      const deleted = await libraries.references.deleteQualificationCategory(
+        c.req.param('id'),
+        currentUser?.id,
+      )
+
+      if (!deleted) {
+        return jsonError(c, 404, 'NOT_FOUND', 'Квалификационная категория не найдена')
+      }
+
+      return jsonOk(c, { id: c.req.param('id') })
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.get('/education-types', async (c) =>
+    jsonOk(c, await libraries.references.listEducationTypes()),
+  )
+
+  router.post('/education-types', zValidator('json', createEducationTypeSchema), async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      return jsonOk(
+        c,
+        await libraries.references.createEducationType(c.req.valid('json'), currentUser?.id),
+        201,
+      )
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.patch('/education-types/:id', zValidator('json', updateEducationTypeSchema), async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      const educationType = await libraries.references.updateEducationType(
+        c.req.param('id'),
+        c.req.valid('json'),
+        currentUser?.id,
+      )
+
+      if (!educationType) {
+        return jsonError(c, 404, 'NOT_FOUND', 'Тип образования не найден')
+      }
+
+      return jsonOk(c, educationType)
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.delete('/education-types/:id', async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      const deleted = await libraries.references.deleteEducationType(
+        c.req.param('id'),
+        currentUser?.id,
+      )
+
+      if (!deleted) {
+        return jsonError(c, 404, 'NOT_FOUND', 'Тип образования не найден')
+      }
+
+      return jsonOk(c, { id: c.req.param('id') })
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.get('/risk-rules', async (c) =>
+    jsonOk(c, await libraries.references.listRiskRules()),
+  )
+
+  router.post('/risk-rules', zValidator('json', createRiskRuleSchema), async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      return jsonOk(
+        c,
+        await libraries.references.createRiskRule(c.req.valid('json'), currentUser?.id),
+        201,
+      )
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.patch('/risk-rules/:id', zValidator('json', updateRiskRuleSchema), async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      const riskRule = await libraries.references.updateRiskRule(
+        c.req.param('id'),
+        c.req.valid('json'),
+        currentUser?.id,
+      )
+
+      if (!riskRule) {
+        return jsonError(c, 404, 'NOT_FOUND', 'Правило риска не найдено')
+      }
+
+      return jsonOk(c, riskRule)
+    } catch (error) {
+      return handleReferenceMutationError(c, error)
+    }
+  })
+
+  router.delete('/risk-rules/:id', async (c) => {
+    const accessError = requireRoles(c, ['admin'])
+
+    if (accessError) {
+      return accessError
+    }
+
+    try {
+      const currentUser = getCurrentUser(c)
+      const deleted = await libraries.references.deleteRiskRule(
+        c.req.param('id'),
+        currentUser?.id,
+      )
+
+      if (!deleted) {
+        return jsonError(c, 404, 'NOT_FOUND', 'Правило риска не найдено')
       }
 
       return jsonOk(c, { id: c.req.param('id') })

@@ -56,6 +56,18 @@ export interface SpecialtiesTable {
   name: string
 }
 
+export interface QualificationCategoriesTable {
+  id: Generated<string>
+  code: string
+  name: string
+}
+
+export interface EducationTypesTable {
+  id: Generated<string>
+  code: string
+  name: string
+}
+
 export interface ReportingPeriodsTable {
   id: Generated<string>
   name: string
@@ -191,6 +203,8 @@ export interface Database {
   organizations: OrganizationsTable
   positions: PositionsTable
   specialties: SpecialtiesTable
+  qualification_categories: QualificationCategoriesTable
+  education_types: EducationTypesTable
   reporting_periods: ReportingPeriodsTable
   organization_submissions: OrganizationSubmissionsTable
   employees: EmployeesTable
@@ -226,6 +240,14 @@ export type SpecialtyRow = Selectable<SpecialtiesTable>
 export type NewSpecialtyRow = Insertable<SpecialtiesTable>
 export type SpecialtyPatch = Updateable<SpecialtiesTable>
 
+export type QualificationCategoryRow = Selectable<QualificationCategoriesTable>
+export type NewQualificationCategoryRow = Insertable<QualificationCategoriesTable>
+export type QualificationCategoryPatch = Updateable<QualificationCategoriesTable>
+
+export type EducationTypeRow = Selectable<EducationTypesTable>
+export type NewEducationTypeRow = Insertable<EducationTypesTable>
+export type EducationTypePatch = Updateable<EducationTypesTable>
+
 export type ReportingPeriodRow = Selectable<ReportingPeriodsTable>
 export type NewReportingPeriodRow = Insertable<ReportingPeriodsTable>
 export type ReportingPeriodPatch = Updateable<ReportingPeriodsTable>
@@ -237,6 +259,10 @@ export type OrganizationSubmissionPatch = Updateable<OrganizationSubmissionsTabl
 export type EmployeeRow = Selectable<EmployeesTable>
 export type NewEmployeeRow = Insertable<EmployeesTable>
 export type EmployeePatch = Updateable<EmployeesTable>
+
+export type EmployeeEducationRow = Selectable<EmployeeEducationsTable>
+export type NewEmployeeEducationRow = Insertable<EmployeeEducationsTable>
+export type EmployeeEducationPatch = Updateable<EmployeeEducationsTable>
 
 export type EmployeeAttestationRow = Selectable<EmployeeAttestationsTable>
 export type NewEmployeeAttestationRow = Insertable<EmployeeAttestationsTable>
@@ -252,3 +278,6 @@ export type StaffingUnitPatch = Updateable<StaffingUnitsTable>
 
 export type AuditLogRow = Selectable<AuditLogsTable>
 export type NewAuditLogRow = Insertable<AuditLogsTable>
+export type RiskRuleRow = Selectable<RiskRulesTable>
+export type NewRiskRuleRow = Insertable<RiskRulesTable>
+export type RiskRulePatch = Updateable<RiskRulesTable>

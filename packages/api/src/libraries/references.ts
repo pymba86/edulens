@@ -1,14 +1,23 @@
 import { randomUUID } from 'node:crypto'
 
 import type {
+  CreateEducationTypeDto,
   CreateOrganizationTypeDto,
   CreatePositionDto,
+  CreateQualificationCategoryDto,
+  CreateRiskRuleDto,
   CreateSpecialtyDto,
+  EducationTypeReferenceDto,
   OrganizationTypeReferenceDto,
   PositionReferenceDto,
+  QualificationCategoryReferenceDto,
+  RiskRuleReferenceDto,
   SpecialtyReferenceDto,
+  UpdateEducationTypeDto,
   UpdateOrganizationTypeDto,
   UpdatePositionDto,
+  UpdateQualificationCategoryDto,
+  UpdateRiskRuleDto,
   UpdateSpecialtyDto,
 } from '@edulens/shared'
 
@@ -18,6 +27,9 @@ import type { AuditLibrary } from './audit.js'
 type OrganizationTypeItem = Awaited<ReturnType<Queries['references']['findOrganizationTypeById']>>
 type PositionItem = Awaited<ReturnType<Queries['references']['findPositionById']>>
 type SpecialtyItem = Awaited<ReturnType<Queries['references']['findSpecialtyById']>>
+type QualificationCategoryItem = Awaited<ReturnType<Queries['references']['findQualificationCategoryById']>>
+type EducationTypeItem = Awaited<ReturnType<Queries['references']['findEducationTypeById']>>
+type RiskRuleItem = Awaited<ReturnType<Queries['references']['findRiskRuleById']>>
 
 const normalizeCode = (value: string) => value.trim().toLowerCase()
 const normalizeName = (value: string) => value.trim()
@@ -63,6 +75,50 @@ const mapSpecialty = (item: SpecialtyItem): SpecialtyReferenceDto | null => {
     id: item.id,
     code: item.code,
     name: item.name,
+  }
+}
+
+const mapQualificationCategory = (
+  item: QualificationCategoryItem,
+): QualificationCategoryReferenceDto | null => {
+  if (!item) {
+    return null
+  }
+
+  return {
+    id: item.id,
+    code: item.code,
+    name: item.name,
+  }
+}
+
+const mapEducationType = (item: EducationTypeItem): EducationTypeReferenceDto | null => {
+  if (!item) {
+    return null
+  }
+
+  return {
+    id: item.id,
+    code: item.code,
+    name: item.name,
+  }
+}
+
+const mapRiskRule = (item: RiskRuleItem): RiskRuleReferenceDto | null => {
+  if (!item) {
+    return null
+  }
+
+  return {
+    id: item.id,
+    code: item.code,
+    name: item.name,
+    description: item.description,
+    metricCode: item.metricCode,
+    operator: item.operator as RiskRuleReferenceDto['operator'],
+    threshold: item.threshold,
+    severity: item.severity as RiskRuleReferenceDto['severity'],
+    isActive: item.isActive,
   }
 }
 
@@ -432,6 +488,358 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     return true
   }
 
+  const listQualificationCategories = async () =>
+    (await options.queries.references.listQualificationCategories()).map((item) => ({
+      id: item.id,
+      code: item.code,
+      name: item.name,
+    }))
+
+  const getQualificationCategoryById = async (id: string) =>
+    mapQualificationCategory(await options.queries.references.findQualificationCategoryById(id))
+
+  const createQualificationCategory = async (
+    payload: CreateQualificationCategoryDto,
+    actorUserId?: string | null,
+  ) => {
+    const code = normalizeCode(payload.code)
+
+    await ensureUniqueCode({
+      code,
+      label: 'Квалификационная категория',
+      findByCode: options.queries.references.findQualificationCategoryByCode,
+    })
+
+    const created = await options.queries.references.createQualificationCategory({
+      id: randomUUID(),
+      code,
+      name: normalizeName(payload.name),
+    })
+
+    const result = requireReferenceResult(
+      await getQualificationCategoryById(created.id),
+      'Qualification category',
+    )
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'qualification_category',
+      entityId: created.id,
+      action: 'create',
+      after: result,
+    })
+
+    return result
+  }
+
+  const updateQualificationCategory = async (
+    id: string,
+    payload: UpdateQualificationCategoryDto,
+    actorUserId?: string | null,
+  ) => {
+    const before = await options.queries.references.findQualificationCategoryById(id)
+
+    if (!before) {
+      return null
+    }
+
+    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
+
+    if (nextCode) {
+      await ensureUniqueCode({
+        code: nextCode,
+        currentId: id,
+        label: 'Квалификационная категория',
+        findByCode: options.queries.references.findQualificationCategoryByCode,
+      })
+    }
+
+    await options.queries.references.updateQualificationCategory(id, {
+      code: nextCode,
+      name: payload.name ? normalizeName(payload.name) : undefined,
+    })
+
+    const after = requireReferenceResult(
+      await getQualificationCategoryById(id),
+      'Qualification category',
+    )
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'qualification_category',
+      entityId: id,
+      action: 'update',
+      before: mapQualificationCategory(before),
+      after,
+    })
+
+    return after
+  }
+
+  const deleteQualificationCategory = async (id: string, actorUserId?: string | null) => {
+    const before = await options.queries.references.findQualificationCategoryById(id)
+
+    if (!before) {
+      return false
+    }
+
+    const attestationsCount = await options.queries.references.countAttestationsByCategoryCode(before.code)
+
+    if (attestationsCount > 0) {
+      throw new ReferenceInUseError(
+        `Квалификационная категория используется в аттестациях (${attestationsCount})`,
+      )
+    }
+
+    await options.queries.references.deleteQualificationCategory(id)
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'qualification_category',
+      entityId: id,
+      action: 'delete',
+      before: mapQualificationCategory(before),
+    })
+
+    return true
+  }
+
+  const listEducationTypes = async () =>
+    (await options.queries.references.listEducationTypes()).map((item) => ({
+      id: item.id,
+      code: item.code,
+      name: item.name,
+    }))
+
+  const getEducationTypeById = async (id: string) =>
+    mapEducationType(await options.queries.references.findEducationTypeById(id))
+
+  const createEducationType = async (payload: CreateEducationTypeDto, actorUserId?: string | null) => {
+    const code = normalizeCode(payload.code)
+
+    await ensureUniqueCode({
+      code,
+      label: 'Тип образования',
+      findByCode: options.queries.references.findEducationTypeByCode,
+    })
+
+    const created = await options.queries.references.createEducationType({
+      id: randomUUID(),
+      code,
+      name: normalizeName(payload.name),
+    })
+
+    const result = requireReferenceResult(
+      await getEducationTypeById(created.id),
+      'Education type',
+    )
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'education_type',
+      entityId: created.id,
+      action: 'create',
+      after: result,
+    })
+
+    return result
+  }
+
+  const updateEducationType = async (
+    id: string,
+    payload: UpdateEducationTypeDto,
+    actorUserId?: string | null,
+  ) => {
+    const before = await options.queries.references.findEducationTypeById(id)
+
+    if (!before) {
+      return null
+    }
+
+    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
+
+    if (nextCode) {
+      await ensureUniqueCode({
+        code: nextCode,
+        currentId: id,
+        label: 'Тип образования',
+        findByCode: options.queries.references.findEducationTypeByCode,
+      })
+    }
+
+    await options.queries.references.updateEducationType(id, {
+      code: nextCode,
+      name: payload.name ? normalizeName(payload.name) : undefined,
+    })
+
+    const after = requireReferenceResult(
+      await getEducationTypeById(id),
+      'Education type',
+    )
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'education_type',
+      entityId: id,
+      action: 'update',
+      before: mapEducationType(before),
+      after,
+    })
+
+    return after
+  }
+
+  const deleteEducationType = async (id: string, actorUserId?: string | null) => {
+    const before = await options.queries.references.findEducationTypeById(id)
+
+    if (!before) {
+      return false
+    }
+
+    const educationRecordsCount = await options.queries.references.countEmployeeEducationsByTypeCode(before.code)
+
+    if (educationRecordsCount > 0) {
+      throw new ReferenceInUseError(
+        `Тип образования используется в записях об образовании (${educationRecordsCount})`,
+      )
+    }
+
+    await options.queries.references.deleteEducationType(id)
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'education_type',
+      entityId: id,
+      action: 'delete',
+      before: mapEducationType(before),
+    })
+
+    return true
+  }
+
+  const listRiskRules = async () =>
+    (await options.queries.references.listRiskRules()).map((item) => ({
+      id: item.id,
+      code: item.code,
+      name: item.name,
+      description: item.description,
+      metricCode: item.metricCode,
+      operator: item.operator,
+      threshold: item.threshold,
+      severity: item.severity,
+      isActive: item.isActive,
+    }))
+
+  const getRiskRuleById = async (id: string) =>
+    mapRiskRule(await options.queries.references.findRiskRuleById(id))
+
+  const createRiskRule = async (payload: CreateRiskRuleDto, actorUserId?: string | null) => {
+    const code = normalizeCode(payload.code)
+
+    await ensureUniqueCode({
+      code,
+      label: 'Правило риска',
+      findByCode: options.queries.references.findRiskRuleByCode,
+    })
+
+    const created = await options.queries.references.createRiskRule({
+      id: randomUUID(),
+      code,
+      name: normalizeName(payload.name),
+      description: payload.description?.trim() || null,
+      metric_code: payload.metricCode,
+      operator: payload.operator,
+      threshold: payload.threshold,
+      severity: payload.severity,
+      is_active: payload.isActive ?? true,
+    })
+
+    const result = requireReferenceResult(
+      await getRiskRuleById(created.id),
+      'Risk rule',
+    )
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'risk_rule',
+      entityId: created.id,
+      action: 'create',
+      after: result,
+    })
+
+    return result
+  }
+
+  const updateRiskRule = async (
+    id: string,
+    payload: UpdateRiskRuleDto,
+    actorUserId?: string | null,
+  ) => {
+    const before = await options.queries.references.findRiskRuleById(id)
+
+    if (!before) {
+      return null
+    }
+
+    const nextCode = payload.code ? normalizeCode(payload.code) : undefined
+
+    if (nextCode) {
+      await ensureUniqueCode({
+        code: nextCode,
+        currentId: id,
+        label: 'Правило риска',
+        findByCode: options.queries.references.findRiskRuleByCode,
+      })
+    }
+
+    await options.queries.references.updateRiskRule(id, {
+      code: nextCode,
+      name: payload.name ? normalizeName(payload.name) : undefined,
+      description: payload.description === undefined ? undefined : payload.description?.trim() || null,
+      metric_code: payload.metricCode,
+      operator: payload.operator,
+      threshold: payload.threshold,
+      severity: payload.severity,
+      is_active: payload.isActive,
+    })
+
+    const after = requireReferenceResult(
+      await getRiskRuleById(id),
+      'Risk rule',
+    )
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'risk_rule',
+      entityId: id,
+      action: 'update',
+      before: mapRiskRule(before),
+      after,
+    })
+
+    return after
+  }
+
+  const deleteRiskRule = async (id: string, actorUserId?: string | null) => {
+    const before = await options.queries.references.findRiskRuleById(id)
+
+    if (!before) {
+      return false
+    }
+
+    await options.queries.references.deleteRiskRule(id)
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'risk_rule',
+      entityId: id,
+      action: 'delete',
+      before: mapRiskRule(before),
+    })
+
+    return true
+  }
+
   return {
     listOrganizationTypes,
     createOrganizationType,
@@ -445,5 +853,17 @@ export const createReferenceLibrary = (options: { queries: Queries; audit: Audit
     createSpecialty,
     updateSpecialty,
     deleteSpecialty,
+    listQualificationCategories,
+    createQualificationCategory,
+    updateQualificationCategory,
+    deleteQualificationCategory,
+    listEducationTypes,
+    createEducationType,
+    updateEducationType,
+    deleteEducationType,
+    listRiskRules,
+    createRiskRule,
+    updateRiskRule,
+    deleteRiskRule,
   }
 }

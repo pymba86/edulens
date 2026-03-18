@@ -1,14 +1,23 @@
 import { ref } from 'vue'
 
 import type {
+  CreateEducationTypeDto,
   CreateOrganizationTypeDto,
   CreatePositionDto,
+  CreateQualificationCategoryDto,
+  CreateRiskRuleDto,
   CreateSpecialtyDto,
+  EducationTypeReferenceDto,
   OrganizationTypeReferenceDto,
   PositionReferenceDto,
+  QualificationCategoryReferenceDto,
+  RiskRuleReferenceDto,
   SpecialtyReferenceDto,
+  UpdateEducationTypeDto,
   UpdateOrganizationTypeDto,
   UpdatePositionDto,
+  UpdateQualificationCategoryDto,
+  UpdateRiskRuleDto,
   UpdateSpecialtyDto,
 } from '@edulens/shared'
 
@@ -21,21 +30,37 @@ export const useReferences = () => {
   const organizationTypes = ref<OrganizationTypeReferenceDto[]>([])
   const positions = ref<PositionReferenceDto[]>([])
   const specialties = ref<SpecialtyReferenceDto[]>([])
+  const qualificationCategories = ref<QualificationCategoryReferenceDto[]>([])
+  const educationTypes = ref<EducationTypeReferenceDto[]>([])
+  const riskRules = ref<RiskRuleReferenceDto[]>([])
   const isLoading = ref(false)
 
   const loadAll = async () => {
     isLoading.value = true
 
     try {
-      const [loadedOrganizationTypes, loadedPositions, loadedSpecialties] = await Promise.all([
+      const [
+        loadedOrganizationTypes,
+        loadedPositions,
+        loadedSpecialties,
+        loadedQualificationCategories,
+        loadedEducationTypes,
+        loadedRiskRules,
+      ] = await Promise.all([
         referenceApi.listOrganizationTypes(),
         referenceApi.listPositions(),
         referenceApi.listSpecialties(),
+        referenceApi.listQualificationCategories(),
+        referenceApi.listEducationTypes(),
+        referenceApi.listRiskRules(),
       ])
 
       organizationTypes.value = sortByName(loadedOrganizationTypes)
       positions.value = sortByName(loadedPositions)
       specialties.value = sortByName(loadedSpecialties)
+      qualificationCategories.value = sortByName(loadedQualificationCategories)
+      educationTypes.value = sortByName(loadedEducationTypes)
+      riskRules.value = sortByName(loadedRiskRules)
     } finally {
       isLoading.value = false
     }
@@ -98,10 +123,70 @@ export const useReferences = () => {
     specialties.value = specialties.value.filter((item) => item.id !== id)
   }
 
+  const createQualificationCategory = async (payload: CreateQualificationCategoryDto) => {
+    const created = await referenceApi.createQualificationCategory(payload)
+    qualificationCategories.value = sortByName([...qualificationCategories.value, created])
+    return created
+  }
+
+  const updateQualificationCategory = async (id: string, payload: UpdateQualificationCategoryDto) => {
+    const updated = await referenceApi.updateQualificationCategory(id, payload)
+    qualificationCategories.value = sortByName(
+      qualificationCategories.value.map((item) => (item.id === id ? updated : item)),
+    )
+    return updated
+  }
+
+  const deleteQualificationCategory = async (id: string) => {
+    await referenceApi.deleteQualificationCategory(id)
+    qualificationCategories.value = qualificationCategories.value.filter((item) => item.id !== id)
+  }
+
+  const createEducationType = async (payload: CreateEducationTypeDto) => {
+    const created = await referenceApi.createEducationType(payload)
+    educationTypes.value = sortByName([...educationTypes.value, created])
+    return created
+  }
+
+  const updateEducationType = async (id: string, payload: UpdateEducationTypeDto) => {
+    const updated = await referenceApi.updateEducationType(id, payload)
+    educationTypes.value = sortByName(
+      educationTypes.value.map((item) => (item.id === id ? updated : item)),
+    )
+    return updated
+  }
+
+  const deleteEducationType = async (id: string) => {
+    await referenceApi.deleteEducationType(id)
+    educationTypes.value = educationTypes.value.filter((item) => item.id !== id)
+  }
+
+  const createRiskRule = async (payload: CreateRiskRuleDto) => {
+    const created = await referenceApi.createRiskRule(payload)
+    riskRules.value = sortByName([...riskRules.value, created])
+    return created
+  }
+
+  const updateRiskRule = async (id: string, payload: UpdateRiskRuleDto) => {
+    const updated = await referenceApi.updateRiskRule(id, payload)
+    riskRules.value = sortByName(
+      riskRules.value.map((item) => (item.id === id ? updated : item)),
+    )
+    return updated
+  }
+
+  const deleteRiskRule = async (id: string) => {
+    await referenceApi.deleteRiskRule(id)
+    riskRules.value = riskRules.value.filter((item) => item.id !== id)
+  }
+
   return {
     organizationTypes,
     positions,
     specialties,
+    qualificationCategories,
+    educationTypes,
+    riskRules,
     isLoading,
     loadAll,
     createOrganizationType,
@@ -113,5 +198,14 @@ export const useReferences = () => {
     createSpecialty,
     updateSpecialty,
     deleteSpecialty,
+    createQualificationCategory,
+    updateQualificationCategory,
+    deleteQualificationCategory,
+    createEducationType,
+    updateEducationType,
+    deleteEducationType,
+    createRiskRule,
+    updateRiskRule,
+    deleteRiskRule,
   }
 }
