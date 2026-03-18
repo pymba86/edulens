@@ -14,6 +14,8 @@ export interface EmployeeDetailsDto extends EmployeeListItemDto {
   firstName: string
   lastName: string
   middleName: string | null
+  positionId: string
+  specialtyId: string | null
   specialtyName: string | null
   dismissalDate: string | null
   createdAt: string
@@ -36,4 +38,3 @@ export interface CreateEmployeeDto {
 }
 
 export type UpdateEmployeeDto = Partial<CreateEmployeeDto>
-

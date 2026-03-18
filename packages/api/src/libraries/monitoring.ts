@@ -89,8 +89,14 @@ const createRiskEvents = (row: MonitoringSummaryRowDto): RiskEventDto[] => {
 export type MonitoringLibrary = ReturnType<typeof createMonitoringLibrary>;
 
 export const createMonitoringLibrary = (options: { queries: Queries }) => {
+  const filterRows = (
+    rows: MonitoringSummaryRowDto[],
+    organizationId?: string,
+  ) => rows.filter((row) => !organizationId || row.organizationId === organizationId)
+
   const getSummary = async (
     reportingPeriodId?: string,
+    organizationId?: string,
   ): Promise<MonitoringSummaryRowDto[]> => {
     const [
       organizations,
@@ -121,7 +127,7 @@ export const createMonitoringLibrary = (options: { queries: Queries }) => {
       trainingStats.map((item) => [item.organizationId, item]),
     );
 
-    return organizations.map((organization) => {
+    return filterRows(organizations.map((organization) => {
       const employeeStat = employeeMap.get(organization.id);
       const staffingStat = staffingMap.get(organization.id);
       const attestationStat = attestationMap.get(organization.id);
@@ -153,18 +159,19 @@ export const createMonitoringLibrary = (options: { queries: Queries }) => {
         overdueAttestations: Number(attestationStat?.overdueAttestations ?? 0),
         overdueTrainings: Number(trainingStat?.overdueTrainings ?? 0),
       };
-    });
+    }), organizationId);
   };
 
-  const getRisks = async (reportingPeriodId?: string) => {
-    const rows = await getSummary(reportingPeriodId);
+  const getRisks = async (reportingPeriodId?: string, organizationId?: string) => {
+    const rows = await getSummary(reportingPeriodId, organizationId);
     return rows.flatMap(createRiskEvents);
   };
 
   const getDashboard = async (
     reportingPeriodId?: string,
+    organizationId?: string,
   ): Promise<DashboardSummaryDto> => {
-    const rows = await getSummary(reportingPeriodId);
+    const rows = await getSummary(reportingPeriodId, organizationId);
     const risks = rows.flatMap(createRiskEvents);
 
     const organizationsCount = rows.length;
@@ -226,7 +233,7 @@ export const createMonitoringLibrary = (options: { queries: Queries }) => {
     };
   };
 
-  const getDynamics = () => options.queries.monitoring.getDynamics();
+  const getDynamics = (organizationId?: string) => options.queries.monitoring.getDynamics(organizationId);
 
   return {
     getSummary,

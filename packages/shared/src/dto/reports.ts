@@ -6,7 +6,13 @@ export interface SummaryReportDto {
 }
 
 export interface ReportExportRequestDto {
-  format: 'xlsx' | 'pdf'
+  format: 'xlsx'
   reportingPeriodId?: string
 }
 
+export interface ReportExportFileDto {
+  fileName: string
+  format: 'xlsx'
+  contentType: string
+  contentBase64: string
+}

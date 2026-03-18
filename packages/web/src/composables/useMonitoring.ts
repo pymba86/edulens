@@ -11,28 +11,28 @@ export const useMonitoring = () => {
   const dynamics = ref<DynamicsPointDto[]>([])
   const isLoading = ref(false)
 
-  const loadDashboard = async () => {
+  const loadDashboard = async (reportingPeriodId?: string) => {
     isLoading.value = true
 
     try {
-      dashboard.value = await monitoringApi.getDashboard()
+      dashboard.value = await monitoringApi.getDashboard(reportingPeriodId)
     } finally {
       isLoading.value = false
     }
   }
 
-  const loadSummary = async () => {
+  const loadSummary = async (reportingPeriodId?: string) => {
     isLoading.value = true
 
     try {
-      summaryRows.value = await monitoringApi.getSummary()
+      summaryRows.value = await monitoringApi.getSummary(reportingPeriodId)
     } finally {
       isLoading.value = false
     }
   }
 
-  const loadRisks = async () => {
-    risks.value = await monitoringApi.getRisks()
+  const loadRisks = async (reportingPeriodId?: string) => {
+    risks.value = await monitoringApi.getRisks(reportingPeriodId)
   }
 
   const loadDynamics = async () => {
@@ -51,4 +51,3 @@ export const useMonitoring = () => {
     loadDynamics,
   }
 }
-

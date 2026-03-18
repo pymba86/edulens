@@ -6,12 +6,13 @@
   "scripts": {
     "prebuild": "pnpm --filter @edulens/shared build",
     "build": "rm -rf lib && tsc -p tsconfig.build.json",
-    "dev": "rm -rf lib && nodemon",
-    "migrate": "tsx src/index.ts --env .env migrate",
+    "dev": "tsx watch src/index.ts --env .env server",
+    "migrate": "node --import tsx src/index.ts --env .env migrate",
     "migrate:prod": "node lib/index.js --env .env migrate",
-    "seed": "tsx src/index.ts --env .env seed",
+    "seed": "node --import tsx src/index.ts --env .env seed",
     "seed:prod": "node lib/index.js --env .env seed",
     "start": "node lib/index.js --env .env server",
+    "test": "node --import tsx --test test/**/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -32,7 +33,6 @@
     "@types/bcryptjs": "^3.0.0",
     "@types/pg": "8.18.0",
     "@types/yargs": "17.0.35",
-    "nodemon": "^3.1.10",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
   }

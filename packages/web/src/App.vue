@@ -12,7 +12,7 @@ const showHeader = computed(() => route.name !== 'login' && auth.isAuthenticated
 </script>
 
 <template>
-  <div class="layout">
+  <div :class="['layout', { 'layout--with-sidebar': showHeader }]">
     <AppHeader v-if="showHeader" />
 
     <main :class="['content', { 'content--auth': !showHeader }]">
@@ -40,6 +40,7 @@ const showHeader = computed(() => route.name !== 'login' && auth.isAuthenticated
 
 body {
   margin: 0;
+  background: #eef3f8;
 }
 
 a,
@@ -54,12 +55,31 @@ select {
   min-height: 100vh;
 }
 
+.layout--with-sidebar {
+  display: grid;
+  grid-template-columns: minmax(248px, 280px) minmax(0, 1fr);
+}
+
 .content {
+  min-width: 0;
   padding: 28px;
 }
 
 .content--auth {
   padding: 0;
 }
-</style>
 
+@media (max-width: 960px) {
+  .layout--with-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .content {
+    padding: 24px 20px 28px;
+  }
+
+  .content--auth {
+    padding: 0;
+  }
+}
+</style>

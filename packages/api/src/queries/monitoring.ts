@@ -84,8 +84,8 @@ export const createMonitoringQueries = (db: DB) => {
       .groupBy('employees.organization_id')
       .execute()
 
-  const getDynamics = () =>
-    db
+  const getDynamics = (organizationId?: string) => {
+    let query = db
       .selectFrom('reporting_periods as reporting_periods')
       .leftJoin('staffing_units as staffing_units', 'staffing_units.reporting_period_id', 'reporting_periods.id')
       .select([
@@ -113,7 +113,13 @@ export const createMonitoringQueries = (db: DB) => {
       ])
       .groupBy('reporting_periods.id')
       .orderBy('reporting_periods.date_from asc')
-      .execute()
+
+    if (organizationId) {
+      query = query.where('staffing_units.organization_id', '=', organizationId)
+    }
+
+    return query.execute()
+  }
 
   return {
     getEmployeeStatsByOrganization,

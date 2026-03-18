@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { createReferenceLibrary, ReferenceInUseError } from '../src/libraries/references.js'
+
+test('createOrganizationType normalizes code and writes audit log', async () => {
+  const auditEvents: Array<Record<string, unknown>> = []
+  let createdCode = ''
+
+  const library = createReferenceLibrary({
+    queries: {
+      references: {
+        findOrganizationTypeByCode: async () => undefined,
+        createOrganizationType: async (payload: { code?: string }) => {
+          createdCode = payload.code ?? ''
+          return payload
+        },
+        findOrganizationTypeById: async (id: string) => ({
+          id,
+          code: 'school',
+          name: 'Школа',
+        }),
+      },
+    } as any,
+    audit: {
+      log: async (payload: Record<string, unknown>) => {
+        auditEvents.push(payload)
+      },
+    } as any,
+  })
+
+  const created = await library.createOrganizationType({
+    code: 'School',
+    name: 'Школа',
+  }, 'user-1')
+
+  assert.equal(created?.code, 'school')
+  assert.equal(createdCode, 'school')
+  assert.equal(auditEvents.length, 1)
+  assert.equal(auditEvents[0]?.action, 'create')
+  assert.equal(auditEvents[0]?.entityType, 'organization_type')
+})
+
+test('deletePosition rejects when reference is already used', async () => {
+  let auditCalled = false
+
+  const library = createReferenceLibrary({
+    queries: {
+      references: {
+        findPositionById: async (id: string) => ({
+          id,
+          code: 'teacher',
+          name: 'Учитель',
+          isPedagogical: true,
+        }),
+        countEmployeesByPosition: async () => 2,
+        countStaffingUnitsByPosition: async () => 1,
+      },
+    } as any,
+    audit: {
+      log: async () => {
+        auditCalled = true
+      },
+    } as any,
+  })
+
+  await assert.rejects(
+    () => library.deletePosition('position-1', 'user-1'),
+    ReferenceInUseError,
+  )
+  assert.equal(auditCalled, false)
+})

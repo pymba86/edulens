@@ -1,19 +1,32 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import DataTable from '@/components/DataTable.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import RiskBadge from '@/components/RiskBadge.vue'
 import { useMonitoring } from '@/composables/useMonitoring'
+import { useReportingPeriods } from '@/composables/useReportingPeriods'
 
 const monitoring = useMonitoring()
+const reportingPeriods = useReportingPeriods()
+const selectedPeriodId = ref('')
 
-onMounted(async () => {
+const loadData = async () => {
   await Promise.all([
-    monitoring.loadSummary(),
-    monitoring.loadRisks(),
+    monitoring.loadSummary(selectedPeriodId.value || undefined),
+    monitoring.loadRisks(selectedPeriodId.value || undefined),
     monitoring.loadDynamics(),
   ])
+}
+
+onMounted(async () => {
+  await reportingPeriods.loadPeriods()
+  selectedPeriodId.value = reportingPeriods.periods.value[0]?.id ?? ''
+  await loadData()
+})
+
+watch(selectedPeriodId, async () => {
+  await loadData()
 })
 
 const columns = [
@@ -37,7 +50,15 @@ const columns = [
     </header>
 
     <FilterBar>
-      <span>Текущая версия MVP использует общую сводку без фильтра периода.</span>
+      <label class="filter">
+        <span>Период</span>
+        <select v-model="selectedPeriodId">
+          <option value="">Все периоды</option>
+          <option v-for="period in reportingPeriods.periods.value" :key="period.id" :value="period.id">
+            {{ period.name }}
+          </option>
+        </select>
+      </label>
     </FilterBar>
 
     <DataTable :columns="columns" :rows="monitoring.summaryRows.value" empty-text="Показатели не найдены" />
@@ -81,6 +102,19 @@ const columns = [
 .page__header p {
   margin: 6px 0 0;
   color: #64748b;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter select {
+  min-width: 220px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
 }
 
 .grid {
@@ -129,4 +163,3 @@ const columns = [
   border-bottom: 1px solid #e2e8f0;
 }
 </style>
-

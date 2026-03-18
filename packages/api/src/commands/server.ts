@@ -1,6 +1,7 @@
 import type { CommandModule } from "yargs";
 
 import { startServer } from "../server.js";
+import type { CliArguments } from "../types/cli.js";
 
 interface ServerArguments {
   host?: string;
@@ -8,7 +9,7 @@ interface ServerArguments {
 }
 
 export const serverCommand: CommandModule<
-  Record<string, never>,
+  CliArguments,
   ServerArguments
 > = {
   command: "server",

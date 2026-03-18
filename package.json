@@ -12,6 +12,7 @@
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f api postgres",
+    "test": "pnpm --filter @edulens/api test",
     "typecheck": "pnpm -r typecheck",
     "db:migrate": "pnpm --filter @edulens/api migrate",
     "db:migrate:prod": "pnpm --filter @edulens/api migrate:prod",

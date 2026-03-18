@@ -2,13 +2,17 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
+import { useAudit } from '@/composables/useAudit'
 import { referenceApi } from '@/api/references'
 import { useEmployees } from '@/composables/useEmployees'
 
 const router = useRouter()
 const route = useRoute()
 const employeesState = useEmployees()
+const audit = useAudit()
 const organizationId = computed(() => route.params.organizationId as string)
+const employeeId = computed(() => route.params.employeeId as string | undefined)
+const isEditMode = computed(() => Boolean(employeeId.value))
 
 const positions = ref<Array<{ label: string; value: string }>>([])
 const specialties = ref<Array<{ label: string; value: string }>>([])
@@ -28,6 +32,22 @@ const form = reactive({
   isPartTime: false,
 })
 
+const attestationForm = reactive({
+  categoryCode: 'first',
+  attestedAt: new Date().toISOString().slice(0, 10),
+  nextAttestationAt: '',
+  status: 'active',
+  documentName: '',
+})
+
+const trainingForm = reactive({
+  programName: '',
+  providerName: '',
+  hours: 72,
+  completedAt: new Date().toISOString().slice(0, 10),
+  nextTrainingAt: '',
+})
+
 const submitError = ref('')
 
 onMounted(async () => {
@@ -36,36 +56,127 @@ onMounted(async () => {
     referenceApi.listSpecialties(),
   ])
 
-  positions.value = loadedPositions
-  specialties.value = loadedSpecialties
+  positions.value = loadedPositions.map((item) => ({
+    label: item.name,
+    value: item.id,
+  }))
+  specialties.value = loadedSpecialties.map((item) => ({
+    label: item.name,
+    value: item.id,
+  }))
 
-  form.positionId = loadedPositions[0]?.value ?? ''
-  form.specialtyId = loadedSpecialties[0]?.value ?? ''
+  form.positionId = loadedPositions[0]?.id ?? ''
+  form.specialtyId = loadedSpecialties[0]?.id ?? ''
+
+  if (employeeId.value) {
+    await Promise.all([
+      employeesState.loadEmployee(employeeId.value),
+      employeesState.loadAttestations(employeeId.value),
+      employeesState.loadTrainings(employeeId.value),
+      audit.loadAuditLogs('employee', employeeId.value),
+    ])
+
+    if (employeesState.employee.value) {
+      form.organizationId = employeesState.employee.value.organizationId
+      form.firstName = employeesState.employee.value.firstName
+      form.lastName = employeesState.employee.value.lastName
+      form.middleName = employeesState.employee.value.middleName ?? ''
+      form.birthDate = employeesState.employee.value.birthDate ?? ''
+      form.employmentDate = employeesState.employee.value.employmentDate
+      form.dismissalDate = employeesState.employee.value.dismissalDate ?? ''
+      form.positionId = employeesState.employee.value.positionId
+      form.specialtyId = employeesState.employee.value.specialtyId ?? ''
+      form.rate = employeesState.employee.value.rate
+      form.workloadHours = employeesState.employee.value.workloadHours
+      form.isPartTime = employeesState.employee.value.isPartTime
+    }
+  }
 })
 
 const handleSubmit = async () => {
   submitError.value = ''
 
   try {
-    await employeesState.createEmployee({
-      organizationId: form.organizationId,
-      firstName: form.firstName,
-      lastName: form.lastName,
-      middleName: form.middleName || null,
-      birthDate: form.birthDate || null,
-      employmentDate: form.employmentDate,
-      dismissalDate: form.dismissalDate || null,
-      positionId: form.positionId,
-      specialtyId: form.specialtyId || null,
-      rate: Number(form.rate),
-      workloadHours: Number(form.workloadHours),
-      isPartTime: form.isPartTime,
-    })
+    if (employeeId.value) {
+      await employeesState.updateEmployee(employeeId.value, {
+        organizationId: form.organizationId,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        middleName: form.middleName || null,
+        birthDate: form.birthDate || null,
+        employmentDate: form.employmentDate,
+        dismissalDate: form.dismissalDate || null,
+        positionId: form.positionId,
+        specialtyId: form.specialtyId || null,
+        rate: Number(form.rate),
+        workloadHours: Number(form.workloadHours),
+        isPartTime: form.isPartTime,
+      })
+    } else {
+      await employeesState.createEmployee({
+        organizationId: form.organizationId,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        middleName: form.middleName || null,
+        birthDate: form.birthDate || null,
+        employmentDate: form.employmentDate,
+        dismissalDate: form.dismissalDate || null,
+        positionId: form.positionId,
+        specialtyId: form.specialtyId || null,
+        rate: Number(form.rate),
+        workloadHours: Number(form.workloadHours),
+        isPartTime: form.isPartTime,
+      })
+    }
 
     await router.push(`/organizations/${organizationId.value}/employees`)
   } catch (error) {
     submitError.value = error instanceof Error ? error.message : 'Не удалось сохранить сотрудника'
   }
+}
+
+const handleCreateAttestation = async () => {
+  if (!employeeId.value) {
+    return
+  }
+
+  await employeesState.createAttestation(employeeId.value, {
+    categoryCode: attestationForm.categoryCode,
+    attestedAt: attestationForm.attestedAt,
+    nextAttestationAt: attestationForm.nextAttestationAt || null,
+    status: attestationForm.status,
+    documentName: attestationForm.documentName || null,
+  })
+}
+
+const handleDeleteAttestation = async (id: string) => {
+  if (!employeeId.value) {
+    return
+  }
+
+  await employeesState.deleteAttestation(employeeId.value, id)
+}
+
+const handleCreateTraining = async () => {
+  if (!employeeId.value) {
+    return
+  }
+
+  await employeesState.createTraining(employeeId.value, {
+    programName: trainingForm.programName,
+    providerName: trainingForm.providerName,
+    hours: Number(trainingForm.hours),
+    completedAt: trainingForm.completedAt,
+    nextTrainingAt: trainingForm.nextTrainingAt || null,
+  })
+}
+
+const handleDeleteTraining = async (id: string) => {
+  if (!employeeId.value) {
+    return
+  }
+
+  await employeesState.deleteTraining(employeeId.value, id)
 }
 </script>
 
@@ -73,8 +184,8 @@ const handleSubmit = async () => {
   <section class="page">
     <header class="page__header">
       <div>
-        <h1>Новый сотрудник</h1>
-        <p>Создание кадровой карточки организации</p>
+        <h1>{{ isEditMode ? 'Карточка сотрудника' : 'Новый сотрудник' }}</h1>
+        <p>{{ isEditMode ? 'Редактирование данных, аттестаций и повышения квалификации' : 'Создание кадровой карточки организации' }}</p>
       </div>
     </header>
 
@@ -143,9 +254,109 @@ const handleSubmit = async () => {
       <p v-if="submitError" class="error">{{ submitError }}</p>
 
       <div class="actions">
-        <button class="button" type="submit">Сохранить</button>
+        <button class="button" type="submit">{{ isEditMode ? 'Сохранить изменения' : 'Сохранить' }}</button>
       </div>
     </form>
+
+    <section v-if="isEditMode && employeeId" class="form-card">
+      <h2>Аттестации</h2>
+
+      <form class="grid" @submit.prevent="handleCreateAttestation">
+        <label class="field">
+          <span>Категория</span>
+          <input v-model="attestationForm.categoryCode" />
+        </label>
+        <label class="field">
+          <span>Дата аттестации</span>
+          <input v-model="attestationForm.attestedAt" type="date" />
+        </label>
+        <label class="field">
+          <span>Следующая аттестация</span>
+          <input v-model="attestationForm.nextAttestationAt" type="date" />
+        </label>
+        <label class="field">
+          <span>Статус</span>
+          <input v-model="attestationForm.status" />
+        </label>
+        <label class="field">
+          <span>Документ</span>
+          <input v-model="attestationForm.documentName" />
+        </label>
+        <div class="actions">
+          <button class="button" type="submit">Добавить аттестацию</button>
+        </div>
+      </form>
+
+      <div v-if="employeesState.attestations.value.length" class="record-list">
+        <article v-for="item in employeesState.attestations.value" :key="item.id" class="record-card">
+          <div class="record-card__top">
+            <strong>{{ item.categoryCode }}</strong>
+            <button class="button button--danger" type="button" @click="handleDeleteAttestation(item.id)">
+              Удалить
+            </button>
+          </div>
+          <p>Аттестация: {{ item.attestedAt }} · Следующая: {{ item.nextAttestationAt ?? '—' }}</p>
+          <small>{{ item.status }}</small>
+        </article>
+      </div>
+      <p v-else>Аттестации пока не добавлены.</p>
+    </section>
+
+    <section v-if="isEditMode && employeeId" class="form-card">
+      <h2>Повышение квалификации</h2>
+
+      <form class="grid" @submit.prevent="handleCreateTraining">
+        <label class="field">
+          <span>Программа</span>
+          <input v-model="trainingForm.programName" />
+        </label>
+        <label class="field">
+          <span>Провайдер</span>
+          <input v-model="trainingForm.providerName" />
+        </label>
+        <label class="field">
+          <span>Часы</span>
+          <input v-model.number="trainingForm.hours" type="number" min="1" />
+        </label>
+        <label class="field">
+          <span>Дата завершения</span>
+          <input v-model="trainingForm.completedAt" type="date" />
+        </label>
+        <label class="field">
+          <span>Следующее ПК</span>
+          <input v-model="trainingForm.nextTrainingAt" type="date" />
+        </label>
+        <div class="actions">
+          <button class="button" type="submit">Добавить ПК</button>
+        </div>
+      </form>
+
+      <div v-if="employeesState.trainings.value.length" class="record-list">
+        <article v-for="item in employeesState.trainings.value" :key="item.id" class="record-card">
+          <div class="record-card__top">
+            <strong>{{ item.programName }}</strong>
+            <button class="button button--danger" type="button" @click="handleDeleteTraining(item.id)">
+              Удалить
+            </button>
+          </div>
+          <p>{{ item.providerName }} · {{ item.hours }} ч.</p>
+          <small>Завершено: {{ item.completedAt }} · Следующее: {{ item.nextTrainingAt ?? '—' }}</small>
+        </article>
+      </div>
+      <p v-else>Записи о повышении квалификации пока не добавлены.</p>
+    </section>
+
+    <section v-if="isEditMode && employeeId" class="form-card">
+      <h2>Аудит сотрудника</h2>
+      <div v-if="audit.auditLogs.value.length" class="record-list">
+        <article v-for="log in audit.auditLogs.value" :key="log.id" class="record-card">
+          <strong>{{ log.action }}</strong>
+          <p>{{ log.userName ?? 'Система' }} · {{ log.createdAt }}</p>
+          <small>{{ log.entityType }}</small>
+        </article>
+      </div>
+      <p v-else>История изменений пока пуста.</p>
+    </section>
   </section>
 </template>
 
@@ -198,6 +409,29 @@ const handleSubmit = async () => {
   margin-top: 20px;
 }
 
+.record-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.record-card {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.record-card p {
+  margin: 8px 0;
+}
+
+.record-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .button {
   padding: 12px 16px;
   border: 0;
@@ -207,9 +441,12 @@ const handleSubmit = async () => {
   cursor: pointer;
 }
 
+.button--danger {
+  background: #b91c1c;
+}
+
 .error {
   margin-top: 16px;
   color: #b91c1c;
 }
 </style>
-

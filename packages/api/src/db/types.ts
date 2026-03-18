@@ -214,6 +214,41 @@ export type OrganizationRow = Selectable<OrganizationsTable>
 export type NewOrganizationRow = Insertable<OrganizationsTable>
 export type OrganizationPatch = Updateable<OrganizationsTable>
 
+export type OrganizationTypeRow = Selectable<OrganizationTypesTable>
+export type NewOrganizationTypeRow = Insertable<OrganizationTypesTable>
+export type OrganizationTypePatch = Updateable<OrganizationTypesTable>
+
+export type PositionRow = Selectable<PositionsTable>
+export type NewPositionRow = Insertable<PositionsTable>
+export type PositionPatch = Updateable<PositionsTable>
+
+export type SpecialtyRow = Selectable<SpecialtiesTable>
+export type NewSpecialtyRow = Insertable<SpecialtiesTable>
+export type SpecialtyPatch = Updateable<SpecialtiesTable>
+
+export type ReportingPeriodRow = Selectable<ReportingPeriodsTable>
+export type NewReportingPeriodRow = Insertable<ReportingPeriodsTable>
+export type ReportingPeriodPatch = Updateable<ReportingPeriodsTable>
+
+export type OrganizationSubmissionRow = Selectable<OrganizationSubmissionsTable>
+export type NewOrganizationSubmissionRow = Insertable<OrganizationSubmissionsTable>
+export type OrganizationSubmissionPatch = Updateable<OrganizationSubmissionsTable>
+
 export type EmployeeRow = Selectable<EmployeesTable>
 export type NewEmployeeRow = Insertable<EmployeesTable>
 export type EmployeePatch = Updateable<EmployeesTable>
+
+export type EmployeeAttestationRow = Selectable<EmployeeAttestationsTable>
+export type NewEmployeeAttestationRow = Insertable<EmployeeAttestationsTable>
+export type EmployeeAttestationPatch = Updateable<EmployeeAttestationsTable>
+
+export type EmployeeTrainingRow = Selectable<EmployeeTrainingsTable>
+export type NewEmployeeTrainingRow = Insertable<EmployeeTrainingsTable>
+export type EmployeeTrainingPatch = Updateable<EmployeeTrainingsTable>
+
+export type StaffingUnitRow = Selectable<StaffingUnitsTable>
+export type NewStaffingUnitRow = Insertable<StaffingUnitsTable>
+export type StaffingUnitPatch = Updateable<StaffingUnitsTable>
+
+export type AuditLogRow = Selectable<AuditLogsTable>
+export type NewAuditLogRow = Insertable<AuditLogsTable>

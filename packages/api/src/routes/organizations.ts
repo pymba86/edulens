@@ -3,7 +3,7 @@ import { zValidator } from "@hono/zod-validator";
 
 import type { AppBindings } from "../types/app.js";
 
-import { requireRoles } from "../utils/auth.js";
+import { getCurrentUser, requireOrganizationAccess, requireRoles } from "../utils/auth.js";
 import { jsonError, jsonOk } from "../utils/response.js";
 import {
   createOrganizationSchema,
@@ -14,9 +14,19 @@ import { AppDeps } from "../deps.js";
 export const createOrganizationRoutes = ({ libraries }: AppDeps) => {
   const router = new Hono<AppBindings>();
 
-  router.get("/", async (c) =>
-    jsonOk(c, await libraries.organizations.listOrganizations()),
-  );
+  router.get("/", async (c) => {
+    const currentUser = getCurrentUser(c);
+    const organizations = await libraries.organizations.listOrganizations();
+
+    if (currentUser?.roleCode === "organization_operator") {
+      return jsonOk(
+        c,
+        organizations.filter((organization) => organization.id === currentUser.organizationId),
+      );
+    }
+
+    return jsonOk(c, organizations);
+  });
 
   router.get("/types", async (c) =>
     jsonOk(c, await libraries.organizations.listOrganizationTypes()),
@@ -31,21 +41,29 @@ export const createOrganizationRoutes = ({ libraries }: AppDeps) => {
       return jsonError(c, 404, "NOT_FOUND", "Organization not found");
     }
 
+    const accessError = requireOrganizationAccess(c, organization.id);
+
+    if (accessError) {
+      return accessError;
+    }
+
     return jsonOk(c, organization);
   });
 
   router.post("/", zValidator("json", createOrganizationSchema), async (c) => {
     const accessError = requireRoles(c, ["admin"]);
 
-    if (accessError) {
-      return accessError;
-    }
+      if (accessError) {
+        return accessError;
+      }
 
-    const organization = await libraries.organizations.createOrganization(
-      c.req.valid("json"),
-    );
-    return jsonOk(c, organization, 201);
-  });
+      const currentUser = getCurrentUser(c);
+      const organization = await libraries.organizations.createOrganization(
+        c.req.valid("json"),
+        currentUser?.id,
+      );
+      return jsonOk(c, organization, 201);
+    });
 
   router.patch(
     "/:id",
@@ -57,9 +75,11 @@ export const createOrganizationRoutes = ({ libraries }: AppDeps) => {
         return accessError;
       }
 
+      const currentUser = getCurrentUser(c);
       const organization = await libraries.organizations.updateOrganization(
         c.req.param("id"),
         c.req.valid("json"),
+        currentUser?.id,
       );
 
       if (!organization) {

@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 
-import type { CurrentUserDto, LoginRequestDto } from '@edulens/shared'
+import type { CurrentUserDto, LoginRequestDto, RoleCode } from '@edulens/shared'
 
 import { authApi } from '@/api/auth'
 import { authTokenStorageKey } from '@/api/http'
@@ -18,6 +18,9 @@ const clearSession = () => {
 }
 
 export const useAuth = () => {
+  const hasRole = (roles: RoleCode[]) =>
+    Boolean(currentUser.value && roles.includes(currentUser.value.roleCode))
+
   const login = async (payload: LoginRequestDto) => {
     isLoading.value = true
     errorMessage.value = ''
@@ -72,9 +75,9 @@ export const useAuth = () => {
     errorMessage,
     initialized,
     isAuthenticated: computed(() => Boolean(currentUser.value && getStoredToken())),
+    hasRole,
     initialize,
     login,
     logout,
   }
 }
-

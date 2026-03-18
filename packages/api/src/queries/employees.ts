@@ -15,6 +15,8 @@ export const createEmployeeQueries = (db: DB) => {
         'employees.birth_date as birthDate',
         'employees.employment_date as employmentDate',
         'employees.dismissal_date as dismissalDate',
+        'employees.position_id as positionId',
+        'employees.specialty_id as specialtyId',
         'employees.rate as rate',
         'employees.workload_hours as workloadHours',
         'employees.is_part_time as isPartTime',

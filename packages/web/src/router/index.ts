@@ -8,6 +8,8 @@ import LoginPage from '@/pages/LoginPage.vue'
 import MonitoringPage from '@/pages/MonitoringPage.vue'
 import OrganizationPage from '@/pages/OrganizationPage.vue'
 import OrganizationsPage from '@/pages/OrganizationsPage.vue'
+import ReferencesPage from '@/pages/ReferencesPage.vue'
+import ReportingPeriodsPage from '@/pages/ReportingPeriodsPage.vue'
 import ReportsPage from '@/pages/ReportsPage.vue'
 
 const routes = [
@@ -28,11 +30,22 @@ const routes = [
     path: '/organizations',
     name: 'organizations',
     component: OrganizationsPage,
+    meta: {
+      roles: ['admin', 'committee_specialist'],
+    },
   },
   {
     path: '/organizations/:id',
     name: 'organization',
     component: OrganizationPage,
+  },
+  {
+    path: '/references',
+    name: 'references',
+    component: ReferencesPage,
+    meta: {
+      roles: ['admin'],
+    },
   },
   {
     path: '/organizations/:organizationId/employees',
@@ -45,6 +58,11 @@ const routes = [
     component: EmployeeFormPage,
   },
   {
+    path: '/organizations/:organizationId/employees/:employeeId',
+    name: 'employee-edit',
+    component: EmployeeFormPage,
+  },
+  {
     path: '/monitoring',
     name: 'monitoring',
     component: MonitoringPage,
@@ -53,6 +71,14 @@ const routes = [
     path: '/reports',
     name: 'reports',
     component: ReportsPage,
+  },
+  {
+    path: '/periods',
+    name: 'periods',
+    component: ReportingPeriodsPage,
+    meta: {
+      roles: ['admin', 'committee_specialist'],
+    },
   },
 ]
 
@@ -84,6 +110,22 @@ router.beforeEach(async (to) => {
     }
   }
 
+  const requiredRoles = Array.isArray(to.meta.roles) ? to.meta.roles as string[] : []
+
+  if (requiredRoles.length && !requiredRoles.includes(auth.currentUser.value?.roleCode ?? '')) {
+    if (auth.currentUser.value?.roleCode === 'organization_operator' && auth.currentUser.value.organizationId) {
+      return {
+        name: 'organization',
+        params: {
+          id: auth.currentUser.value.organizationId,
+        },
+      }
+    }
+
+    return {
+      name: 'dashboard',
+    }
+  }
+
   return true
 })
-

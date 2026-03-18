@@ -9,18 +9,18 @@ export const startServer = async () => {
   // Создание http приложения с зависимостями
   const app = createApp(deps);
 
-  const { databaseConfig } = deps;
+  const { serverConfig } = deps;
 
   // Запуск http сервера
   return serve(
     {
       fetch: app.fetch,
-      port: databaseConfig.port,
-      hostname: databaseConfig.host,
+      port: serverConfig.port,
+      hostname: serverConfig.host,
     },
     (info) => {
       console.log(
-        `EduLens API is running on http://${databaseConfig.host}:${info.port}`,
+        `EduLens API is running on http://${serverConfig.host}:${info.port}`,
       );
     },
   );

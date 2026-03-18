@@ -8,11 +8,11 @@ export const useReports = () => {
   const summaryReport = ref<SummaryReportDto | null>(null)
   const isLoading = ref(false)
 
-  const loadSummaryReport = async () => {
+  const loadSummaryReport = async (reportingPeriodId?: string) => {
     isLoading.value = true
 
     try {
-      summaryReport.value = await reportApi.getSummary()
+      summaryReport.value = await reportApi.getSummary(reportingPeriodId)
     } finally {
       isLoading.value = false
     }
@@ -27,4 +27,3 @@ export const useReports = () => {
     exportSummaryReport,
   }
 }
-

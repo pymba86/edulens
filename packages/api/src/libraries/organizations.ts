@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { CreateOrganizationDto, OrganizationDetailsDto, OrganizationListItemDto, UpdateOrganizationDto } from '@edulens/shared'
 import { Queries } from "../deps.js";
+import type { AuditLibrary } from './audit.js'
 
 type OrganizationListItem = Awaited<ReturnType<Queries['organizations']['list']>>[number]
 type OrganizationDetails = Awaited<ReturnType<Queries['organizations']['findById']>>
@@ -33,7 +34,7 @@ const mapOrganizationDetails = (item: OrganizationDetails): OrganizationDetailsD
   }
 }
 
-export const createOrganizationLibrary = (options: { queries: Queries }) => {
+export const createOrganizationLibrary = (options: { queries: Queries; audit: AuditLibrary }) => {
   const listOrganizations = async () => {
     const items = await options.queries.organizations.list()
     return items.map(mapOrganizationListItem)
@@ -42,7 +43,7 @@ export const createOrganizationLibrary = (options: { queries: Queries }) => {
   const getOrganizationById = async (id: string) =>
     mapOrganizationDetails(await options.queries.organizations.findById(id))
 
-  const createOrganization = async (payload: CreateOrganizationDto) => {
+  const createOrganization = async (payload: CreateOrganizationDto, actorUserId?: string | null) => {
     const createdOrganization = await options.queries.organizations.create({
       id: randomUUID(),
       name: payload.name,
@@ -53,10 +54,24 @@ export const createOrganizationLibrary = (options: { queries: Queries }) => {
       is_active: payload.isActive ?? true,
     })
 
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'organization',
+      entityId: createdOrganization.id,
+      action: 'create',
+      after: createdOrganization,
+    })
+
     return getOrganizationById(createdOrganization.id)
   }
 
-  const updateOrganization = async (id: string, payload: UpdateOrganizationDto) => {
+  const updateOrganization = async (id: string, payload: UpdateOrganizationDto, actorUserId?: string | null) => {
+    const before = await options.queries.organizations.findById(id)
+
+    if (!before) {
+      return null
+    }
+
     await options.queries.organizations.update(id, {
       name: payload.name,
       short_name: payload.shortName ?? undefined,
@@ -65,6 +80,17 @@ export const createOrganizationLibrary = (options: { queries: Queries }) => {
       address: payload.address ?? undefined,
       is_active: payload.isActive,
       updated_at: new Date(),
+    })
+
+    const after = await options.queries.organizations.findById(id)
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'organization',
+      entityId: id,
+      action: 'update',
+      before,
+      after,
     })
 
     return getOrganizationById(id)

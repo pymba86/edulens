@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { CreateEmployeeDto, EmployeeDetailsDto, EmployeeListItemDto, UpdateEmployeeDto } from '@edulens/shared'
 import { Queries } from "../deps.js";
+import type { AuditLibrary } from './audit.js'
 
 type EmployeeListItem = Awaited<ReturnType<Queries['employees']['list']>>[number]
 type EmployeeDetails = Awaited<ReturnType<Queries['employees']['findById']>>
@@ -31,6 +32,8 @@ const mapEmployeeDetails = (item: EmployeeDetails): EmployeeDetailsDto | null =>
     firstName: item.firstName,
     lastName: item.lastName,
     middleName: item.middleName,
+    positionId: item.positionId,
+    specialtyId: item.specialtyId,
     specialtyName: item.specialtyName,
     dismissalDate: item.dismissalDate,
     createdAt: item.createdAt.toISOString(),
@@ -38,7 +41,7 @@ const mapEmployeeDetails = (item: EmployeeDetails): EmployeeDetailsDto | null =>
   }
 }
 
-export const createEmployeeLibrary = (options: { queries: Queries }) => {
+export const createEmployeeLibrary = (options: { queries: Queries; audit: AuditLibrary }) => {
   const listEmployees = async () => (await options.queries.employees.list()).map(mapEmployeeListItem)
 
   const listEmployeesByOrganization = async (organizationId: string) =>
@@ -46,7 +49,7 @@ export const createEmployeeLibrary = (options: { queries: Queries }) => {
 
   const getEmployeeById = async (id: string) => mapEmployeeDetails(await options.queries.employees.findById(id))
 
-  const createEmployee = async (payload: CreateEmployeeDto) => {
+  const createEmployee = async (payload: CreateEmployeeDto, actorUserId?: string | null) => {
     const createdEmployee = await options.queries.employees.create({
       id: randomUUID(),
       organization_id: payload.organizationId,
@@ -63,10 +66,24 @@ export const createEmployeeLibrary = (options: { queries: Queries }) => {
       is_part_time: payload.isPartTime ?? false,
     })
 
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'employee',
+      entityId: createdEmployee.id,
+      action: 'create',
+      after: createdEmployee,
+    })
+
     return getEmployeeById(createdEmployee.id)
   }
 
-  const updateEmployee = async (id: string, payload: UpdateEmployeeDto) => {
+  const updateEmployee = async (id: string, payload: UpdateEmployeeDto, actorUserId?: string | null) => {
+    const before = await options.queries.employees.findById(id)
+
+    if (!before) {
+      return null
+    }
+
     await options.queries.employees.update(id, {
       organization_id: payload.organizationId,
       first_name: payload.firstName,
@@ -81,6 +98,17 @@ export const createEmployeeLibrary = (options: { queries: Queries }) => {
       workload_hours: payload.workloadHours,
       is_part_time: payload.isPartTime,
       updated_at: new Date(),
+    })
+
+    const after = await options.queries.employees.findById(id)
+
+    await options.audit.log({
+      userId: actorUserId,
+      entityType: 'employee',
+      entityId: id,
+      action: 'update',
+      before,
+      after,
     })
 
     return getEmployeeById(id)

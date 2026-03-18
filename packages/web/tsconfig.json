@@ -9,6 +9,12 @@
     ],
     "jsx": "preserve",
     "paths": {
+      "@edulens/shared": [
+        "../shared/src/index.ts"
+      ],
+      "@edulens/shared/*": [
+        "../shared/src/*"
+      ],
       "@/*": [
         "./src/*"
       ]

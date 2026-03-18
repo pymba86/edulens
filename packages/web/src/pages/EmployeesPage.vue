@@ -2,7 +2,6 @@
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
-import DataTable from '@/components/DataTable.vue'
 import { useEmployees } from '@/composables/useEmployees'
 
 const route = useRoute()
@@ -12,25 +11,6 @@ const employeesState = useEmployees()
 onMounted(async () => {
   await employeesState.loadEmployeesByOrganization(organizationId.value)
 })
-
-const columns = [
-  {
-    key: 'fullName',
-    label: 'ФИО',
-  },
-  {
-    key: 'positionName',
-    label: 'Должность',
-  },
-  {
-    key: 'rate',
-    label: 'Ставка',
-  },
-  {
-    key: 'workloadHours',
-    label: 'Нагрузка',
-  },
-]
 </script>
 
 <template>
@@ -45,7 +25,21 @@ const columns = [
       </RouterLink>
     </header>
 
-    <DataTable :columns="columns" :rows="employeesState.employees.value" empty-text="Сотрудники не найдены" />
+    <div v-if="employeesState.employees.value.length" class="list">
+      <RouterLink
+        v-for="employee in employeesState.employees.value"
+        :key="employee.id"
+        class="list__item"
+        :to="`/organizations/${organizationId}/employees/${employee.id}`"
+      >
+        <div>
+          <strong>{{ employee.fullName }}</strong>
+          <p>{{ employee.positionName }}</p>
+        </div>
+        <small>Ставка: {{ employee.rate }} · Нагрузка: {{ employee.workloadHours }}</small>
+      </RouterLink>
+    </div>
+    <p v-else>Сотрудники не найдены.</p>
   </section>
 </template>
 
@@ -77,5 +71,26 @@ const columns = [
   color: #ffffff;
   text-decoration: none;
 }
-</style>
 
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.list__item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.list__item p {
+  margin: 6px 0 0;
+  color: #64748b;
+}
+</style>

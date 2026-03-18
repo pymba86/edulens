@@ -250,6 +250,7 @@ pnpm serve:app
 `docker compose` не выполняет миграции и seed автоматически. Нормальный сценарий такой:
 
 ```bash
+docker compose build api
 docker compose up -d postgres
 docker compose run --rm api migrate
 docker compose run --rm api seed
@@ -257,3 +258,10 @@ docker compose up --build api
 ```
 
 Если seed не нужен, шаг с `seed` пропускается.
+
+## 9. Demo-пользователи
+
+- `admin@edulens.local` / `admin123`
+- `committee@edulens.local` / `committee123`
+- `school1@edulens.local` / `school123`
+- `kindergarten1@edulens.local` / `kindergarten123`

@@ -1,21 +1,100 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { referenceApi } from '@/api/references'
+import { useAudit } from '@/composables/useAudit'
+import { useAuth } from '@/composables/useAuth'
 import { useEmployees } from '@/composables/useEmployees'
 import { useOrganizations } from '@/composables/useOrganizations'
+import { useReportingPeriods } from '@/composables/useReportingPeriods'
+import { useStaffing } from '@/composables/useStaffing'
 
 const route = useRoute()
 const organizationId = computed(() => route.params.id as string)
+const auth = useAuth()
 const organizationsState = useOrganizations()
 const employeesState = useEmployees()
+const reportingPeriods = useReportingPeriods()
+const staffing = useStaffing()
+const audit = useAudit()
+const selectedPeriodId = ref('')
+const positions = ref<Array<{ label: string; value: string }>>([])
+
+const staffingForm = reactive({
+  organizationId: organizationId.value,
+  reportingPeriodId: '',
+  positionId: '',
+  plannedUnits: 0,
+  occupiedUnits: 0,
+  vacancyUnits: 0,
+  partTimeUnits: 0,
+})
+
+const currentSubmission = computed(() => reportingPeriods.submissions.value[0] ?? null)
+
+const loadPeriodData = async () => {
+  if (!selectedPeriodId.value) {
+    reportingPeriods.submissions.value = []
+    staffing.staffingUnits.value = []
+    return
+  }
+
+  staffingForm.reportingPeriodId = selectedPeriodId.value
+
+  await Promise.all([
+    reportingPeriods.loadSubmissions(selectedPeriodId.value, organizationId.value),
+    staffing.loadStaffing(organizationId.value, selectedPeriodId.value),
+  ])
+}
 
 onMounted(async () => {
   await Promise.all([
     organizationsState.loadOrganization(organizationId.value),
     employeesState.loadEmployeesByOrganization(organizationId.value),
+    reportingPeriods.loadPeriods(),
+    audit.loadAuditLogs('organization', organizationId.value),
+    referenceApi.listPositions().then((result) => {
+      positions.value = result.map((item) => ({
+        label: item.name,
+        value: item.id,
+      }))
+      staffingForm.positionId = result[0]?.id ?? ''
+    }),
   ])
+
+  selectedPeriodId.value = reportingPeriods.periods.value[0]?.id ?? ''
+  await loadPeriodData()
 })
+
+watch(selectedPeriodId, async () => {
+  await loadPeriodData()
+})
+
+const handleSubmitForReview = async () => {
+  if (!selectedPeriodId.value) {
+    return
+  }
+
+  await reportingPeriods.submitPeriod(selectedPeriodId.value, organizationId.value)
+  await loadPeriodData()
+}
+
+const handleCreateStaffing = async () => {
+  await staffing.createStaffing({
+    ...staffingForm,
+    organizationId: organizationId.value,
+    reportingPeriodId: selectedPeriodId.value,
+    plannedUnits: Number(staffingForm.plannedUnits),
+    occupiedUnits: Number(staffingForm.occupiedUnits),
+    vacancyUnits: Number(staffingForm.vacancyUnits),
+    partTimeUnits: Number(staffingForm.partTimeUnits),
+  })
+}
+
+const handleDeleteStaffing = async (id: string) => {
+  await staffing.deleteStaffing(id)
+}
 </script>
 
 <template>
@@ -55,6 +134,37 @@ onMounted(async () => {
 
     <section class="panel">
       <div class="panel__header">
+        <h2>Отчетный период</h2>
+        <select v-model="selectedPeriodId" class="select">
+          <option value="">Не выбран</option>
+          <option v-for="period in reportingPeriods.periods.value" :key="period.id" :value="period.id">
+            {{ period.name }}
+          </option>
+        </select>
+      </div>
+
+      <div v-if="currentSubmission" class="status-card">
+        <strong>Статус отправки: {{ currentSubmission.status }}</strong>
+        <p>
+          Отправлено: {{ currentSubmission.submittedAt ?? '—' }}
+          · Проверено: {{ currentSubmission.approvedAt ?? '—' }}
+        </p>
+        <small>{{ currentSubmission.comment ?? 'Без комментария' }}</small>
+      </div>
+      <p v-else>По выбранному периоду организация еще не отправляла данные.</p>
+
+      <button
+        v-if="selectedPeriodId && auth.currentUser.value?.roleCode === 'organization_operator'"
+        class="button button--inline"
+        type="button"
+        @click="handleSubmitForReview"
+      >
+        Отправить данные на проверку
+      </button>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
         <h2>Сотрудники</h2>
         <RouterLink class="button" :to="`/organizations/${organizationId}/employees/new`">
           Добавить сотрудника
@@ -69,6 +179,69 @@ onMounted(async () => {
         </article>
       </div>
       <p v-else>Сотрудники пока не добавлены.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
+        <h2>Штатные единицы</h2>
+        <span>{{ selectedPeriodId ? 'По выбранному периоду' : 'Период не выбран' }}</span>
+      </div>
+
+      <form class="staffing-form" @submit.prevent="handleCreateStaffing">
+        <label class="field">
+          <span>Должность</span>
+          <select v-model="staffingForm.positionId" required>
+            <option v-for="position in positions" :key="position.value" :value="position.value">
+              {{ position.label }}
+            </option>
+          </select>
+        </label>
+        <label class="field">
+          <span>План</span>
+          <input v-model.number="staffingForm.plannedUnits" type="number" min="0" step="0.25" />
+        </label>
+        <label class="field">
+          <span>Занято</span>
+          <input v-model.number="staffingForm.occupiedUnits" type="number" min="0" step="0.25" />
+        </label>
+        <label class="field">
+          <span>Вакансии</span>
+          <input v-model.number="staffingForm.vacancyUnits" type="number" min="0" step="0.25" />
+        </label>
+        <label class="field">
+          <span>Совместители</span>
+          <input v-model.number="staffingForm.partTimeUnits" type="number" min="0" step="0.25" />
+        </label>
+        <div class="actions">
+          <button class="button" type="submit" :disabled="!selectedPeriodId">Добавить</button>
+        </div>
+      </form>
+
+      <div v-if="staffing.staffingUnits.value.length" class="employee-list">
+        <article v-for="unit in staffing.staffingUnits.value" :key="unit.id" class="employee-card">
+          <div class="staffing-card__top">
+            <strong>{{ unit.positionName }}</strong>
+            <button class="button button--danger" type="button" @click="handleDeleteStaffing(unit.id)">
+              Удалить
+            </button>
+          </div>
+          <p>План: {{ unit.plannedUnits }} · Занято: {{ unit.occupiedUnits }} · Вакансии: {{ unit.vacancyUnits }}</p>
+          <small>Совместители: {{ unit.partTimeUnits }}</small>
+        </article>
+      </div>
+      <p v-else>Штатные единицы по выбранному периоду пока не заполнены.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Аудит организации</h2>
+      <div v-if="audit.auditLogs.value.length" class="employee-list">
+        <article v-for="log in audit.auditLogs.value" :key="log.id" class="employee-card">
+          <strong>{{ log.action }}</strong>
+          <p>{{ log.userName ?? 'Система' }} · {{ log.createdAt }}</p>
+          <small>{{ log.entityType }}</small>
+        </article>
+      </div>
+      <p v-else>История изменений пока пуста.</p>
     </section>
   </section>
 </template>
@@ -106,6 +279,14 @@ onMounted(async () => {
   align-items: center;
 }
 
+.select,
+.field input,
+.field select {
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+
 .details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -137,6 +318,42 @@ onMounted(async () => {
   margin: 8px 0;
 }
 
+.status-card {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.status-card p {
+  margin: 8px 0;
+}
+
+.staffing-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.staffing-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -146,5 +363,15 @@ onMounted(async () => {
   color: #ffffff;
   text-decoration: none;
 }
-</style>
 
+.button--inline {
+  border: 0;
+  cursor: pointer;
+}
+
+.button--danger {
+  border: 0;
+  background: #b91c1c;
+  cursor: pointer;
+}
+</style>

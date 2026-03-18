@@ -46,6 +46,7 @@ pnpm --filter @edulens/api start -- --env .env.local
 ## Docker Compose
 
 ```bash
+docker compose build api
 docker compose up -d postgres
 docker compose run --rm api migrate
 docker compose run --rm api seed
@@ -75,5 +76,11 @@ Backend env now uses separate database variables:
 
 - email: `admin@edulens.local`
 - password: `admin123`
+- email: `committee@edulens.local`
+- password: `committee123`
+- email: `school1@edulens.local`
+- password: `school123`
+- email: `kindergarten1@edulens.local`
+- password: `kindergarten123`
 
 The demo seed stores a development password marker. Replace it with a proper hash before production use.

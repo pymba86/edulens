@@ -48,13 +48,17 @@ export const createHttpClient = (baseUrl = defaultBaseUrl) => {
     body: body ? JSON.stringify(body) : undefined,
   })
 
+  const remove = <T>(path: string) => request<T>(path, {
+    method: 'DELETE',
+  })
+
   return {
     get,
     post,
     patch,
+    delete: remove,
   }
 }
 
 export const httpClient = createHttpClient()
 export { authTokenStorageKey }
-

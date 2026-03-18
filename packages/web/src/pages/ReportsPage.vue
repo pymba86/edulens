@@ -1,21 +1,29 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import DataTable from '@/components/DataTable.vue'
+import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { useReports } from '@/composables/useReports'
 
 const reports = useReports()
+const reportingPeriods = useReportingPeriods()
+const selectedPeriodId = ref('')
 
 onMounted(async () => {
-  await reports.loadSummaryReport()
+  await reportingPeriods.loadPeriods()
+  selectedPeriodId.value = reportingPeriods.periods.value[0]?.id ?? ''
+  await reports.loadSummaryReport(selectedPeriodId.value || undefined)
 })
 
-const handleExport = async (format: 'xlsx' | 'pdf') => {
+const handleExport = async () => {
   const exported = await reports.exportSummaryReport({
-    format,
+    format: 'xlsx',
+    reportingPeriodId: selectedPeriodId.value || undefined,
   })
 
-  const blob = new Blob([exported.content], {
+  const byteString = atob(exported.contentBase64)
+  const byteArray = Uint8Array.from(byteString, (char) => char.charCodeAt(0))
+  const blob = new Blob([byteArray], {
     type: exported.contentType,
   })
   const url = URL.createObjectURL(blob)
@@ -34,6 +42,10 @@ const columns = [
   { key: 'overdueAttestations', label: 'Просроченные аттестации' },
   { key: 'overdueTrainings', label: 'Просроченное ПК' },
 ]
+
+watch(selectedPeriodId, async () => {
+  await reports.loadSummaryReport(selectedPeriodId.value || undefined)
+})
 </script>
 
 <template>
@@ -45,11 +57,14 @@ const columns = [
       </div>
 
       <div class="actions">
-        <button class="button" type="button" @click="handleExport('xlsx')">
+        <select v-model="selectedPeriodId" class="select">
+          <option value="">Все периоды</option>
+          <option v-for="period in reportingPeriods.periods.value" :key="period.id" :value="period.id">
+            {{ period.name }}
+          </option>
+        </select>
+        <button class="button" type="button" @click="handleExport">
           Экспорт XLSX
-        </button>
-        <button class="button button--secondary" type="button" @click="handleExport('pdf')">
-          Экспорт PDF
         </button>
       </div>
     </header>
@@ -88,6 +103,15 @@ const columns = [
 .actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.select {
+  min-width: 220px;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
 }
 
 .button {
@@ -99,12 +123,7 @@ const columns = [
   cursor: pointer;
 }
 
-.button--secondary {
-  background: #475569;
-}
-
 .meta {
   color: #64748b;
 }
 </style>
-
