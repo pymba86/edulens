@@ -100,6 +100,7 @@ const navItems = computed(() => {
   if (user.roleCode === 'admin') {
     return [
       ...commonItems,
+      { to: '/users', label: 'Пользователи' },
       { to: '/references', label: 'Справочники' },
       { to: '/organizations', label: 'Организации' },
       { to: '/periods', label: 'Периоды' },

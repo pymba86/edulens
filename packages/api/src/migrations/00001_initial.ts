@@ -18,6 +18,20 @@ export const up = async (db: Kysely<Database>) => {
     .execute()
 
   await db.schema
+    .createTable('qualification_categories')
+    .addColumn('id', 'uuid', (column) => column.primaryKey())
+    .addColumn('code', 'varchar(64)', (column) => column.notNull().unique())
+    .addColumn('name', 'varchar(255)', (column) => column.notNull())
+    .execute()
+
+  await db.schema
+    .createTable('education_types')
+    .addColumn('id', 'uuid', (column) => column.primaryKey())
+    .addColumn('code', 'varchar(64)', (column) => column.notNull().unique())
+    .addColumn('name', 'varchar(255)', (column) => column.notNull())
+    .execute()
+
+  await db.schema
     .createTable('specialties')
     .addColumn('id', 'uuid', (column) => column.primaryKey())
     .addColumn('code', 'varchar(64)', (column) => column.notNull().unique())
@@ -64,6 +78,17 @@ export const up = async (db: Kysely<Database>) => {
     .addColumn('user_id', 'uuid', (column) => column.notNull().references('users.id').onDelete('cascade'))
     .addColumn('role_id', 'uuid', (column) => column.notNull().references('roles.id').onDelete('cascade'))
     .addPrimaryKeyConstraint('user_roles_pk', ['user_id', 'role_id'])
+    .execute()
+
+  await db.schema
+    .createTable('user_organizations')
+    .addColumn('user_id', 'uuid', (column) =>
+      column.notNull().references('users.id').onDelete('cascade'),
+    )
+    .addColumn('organization_id', 'uuid', (column) =>
+      column.notNull().references('organizations.id').onDelete('cascade'),
+    )
+    .addPrimaryKeyConstraint('user_organizations_pk', ['user_id', 'organization_id'])
     .execute()
 
   await db.schema
@@ -216,11 +241,59 @@ export const up = async (db: Kysely<Database>) => {
     .addColumn('id', 'uuid', (column) => column.primaryKey())
     .addColumn('user_id', 'uuid', (column) => column.references('users.id').onDelete('set null'))
     .addColumn('entity_type', 'varchar(128)', (column) => column.notNull())
-    .addColumn('entity_id', 'uuid', (column) => column.notNull())
+    .addColumn('entity_id', 'text', (column) => column.notNull())
     .addColumn('action', 'varchar(64)', (column) => column.notNull())
     .addColumn('before_json', 'jsonb')
     .addColumn('after_json', 'jsonb')
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
+    .execute()
+
+  await db.schema
+    .createIndex('employees_organization_id_idx')
+    .on('employees')
+    .column('organization_id')
+    .execute()
+
+  await db.schema
+    .createIndex('employees_position_id_idx')
+    .on('employees')
+    .column('position_id')
+    .execute()
+
+  await db.schema
+    .createIndex('employee_attestations_employee_id_idx')
+    .on('employee_attestations')
+    .column('employee_id')
+    .execute()
+
+  await db.schema
+    .createIndex('employee_attestations_category_code_idx')
+    .on('employee_attestations')
+    .column('category_code')
+    .execute()
+
+  await db.schema
+    .createIndex('employee_trainings_employee_id_idx')
+    .on('employee_trainings')
+    .column('employee_id')
+    .execute()
+
+  await db.schema
+    .createIndex('staffing_units_organization_period_idx')
+    .on('staffing_units')
+    .columns(['organization_id', 'reporting_period_id'])
+    .execute()
+
+  await db.schema
+    .createIndex('organization_submissions_reporting_period_id_idx')
+    .on('organization_submissions')
+    .column('reporting_period_id')
+    .execute()
+
+  await db.schema
+    .createIndex('audit_logs_entity_lookup_idx')
+    .on('audit_logs')
+    .columns(['entity_type', 'entity_id', 'created_at'])
     .execute()
 }
 
@@ -236,11 +309,14 @@ export const down = async (db: Kysely<Database>) => {
   await db.schema.dropTable('employees').ifExists().execute()
   await db.schema.dropTable('organization_submissions').ifExists().execute()
   await db.schema.dropTable('reporting_periods').ifExists().execute()
+  await db.schema.dropTable('user_organizations').ifExists().execute()
   await db.schema.dropTable('user_roles').ifExists().execute()
   await db.schema.dropTable('users').ifExists().execute()
   await db.schema.dropTable('organizations').ifExists().execute()
   await db.schema.dropTable('positions').ifExists().execute()
   await db.schema.dropTable('specialties').ifExists().execute()
+  await db.schema.dropTable('education_types').ifExists().execute()
+  await db.schema.dropTable('qualification_categories').ifExists().execute()
   await db.schema.dropTable('organization_types').ifExists().execute()
   await db.schema.dropTable('roles').ifExists().execute()
 }

@@ -16,6 +16,7 @@ import { createReportingPeriodRoutes } from "./routes/reporting-periods.js";
 import { createReferenceRoutes } from "./routes/references.js";
 import { createReportRoutes } from "./routes/reports.js";
 import { createStaffingRoutes } from "./routes/staffing.js";
+import { createUserRoutes } from "./routes/users.js";
 import { jsonOk } from "./utils/response.js";
 import {
   createBuiltWebHandlers,
@@ -59,6 +60,8 @@ export const createApp = (deps: AppDeps) => {
   app.use("/api/staffing/*", authMiddleware);
   app.use("/api/audit", authMiddleware);
   app.use("/api/audit/*", authMiddleware);
+  app.use("/api/users", authMiddleware);
+  app.use("/api/users/*", authMiddleware);
 
   app.route("/api/organizations", createOrganizationRoutes(deps));
   app.route("/api/employees", createEmployeeRoutes(deps));
@@ -68,6 +71,7 @@ export const createApp = (deps: AppDeps) => {
   app.route("/api/reporting-periods", createReportingPeriodRoutes(deps));
   app.route("/api/staffing", createStaffingRoutes(deps));
   app.route("/api/audit", createAuditRoutes(deps));
+  app.route("/api/users", createUserRoutes(deps));
 
   if (hasBuiltWebApp()) {
     const { serveWebAsset, serveWebIndex } = createBuiltWebHandlers();

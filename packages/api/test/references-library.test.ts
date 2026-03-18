@@ -69,3 +69,37 @@ test('deletePosition rejects when reference is already used', async () => {
   )
   assert.equal(auditCalled, false)
 })
+
+test('deleteEducationType writes audit log for uuid identifiers', async () => {
+  const auditEvents: Array<Record<string, unknown>> = []
+
+  const library = createReferenceLibrary({
+    queries: {
+      references: {
+        findEducationTypeById: async (id: string) => ({
+          id,
+          code: 'secondary_professional',
+          name: 'Среднее профессиональное образование',
+        }),
+        countEmployeeEducationsByTypeCode: async () => 0,
+        deleteEducationType: async () => undefined,
+      },
+    } as any,
+    audit: {
+      log: async (payload: Record<string, unknown>) => {
+        auditEvents.push(payload)
+      },
+    } as any,
+  })
+
+  const deleted = await library.deleteEducationType(
+    'ed222222-2222-2222-2222-222222222222',
+    'user-1',
+  )
+
+  assert.equal(deleted, true)
+  assert.equal(auditEvents.length, 1)
+  assert.equal(auditEvents[0]?.entityType, 'education_type')
+  assert.equal(auditEvents[0]?.entityId, 'ed222222-2222-2222-2222-222222222222')
+  assert.equal(auditEvents[0]?.action, 'delete')
+})

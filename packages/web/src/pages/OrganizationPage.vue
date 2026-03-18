@@ -10,6 +10,7 @@ import { useOrganizations } from '@/composables/useOrganizations'
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { useStaffing } from '@/composables/useStaffing'
 import { formatDateTime } from '@/utils/dates'
+import { getSubmissionStatusLabel } from '@/utils/labels'
 
 const route = useRoute()
 const organizationId = computed(() => route.params.id as string)
@@ -145,7 +146,7 @@ const handleDeleteStaffing = async (id: string) => {
       </div>
 
       <div v-if="currentSubmission" class="status-card">
-        <strong>Статус отправки: {{ currentSubmission.status }}</strong>
+        <strong>Статус отправки: {{ getSubmissionStatusLabel(currentSubmission.status) }}</strong>
         <p>
           Отправлено: {{ formatDateTime(currentSubmission.submittedAt) }}
           · Проверено: {{ formatDateTime(currentSubmission.approvedAt) }}

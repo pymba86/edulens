@@ -12,6 +12,7 @@ import type {
 } from '@edulens/shared'
 
 import { useReferences } from '@/composables/useReferences'
+import { getRiskLevelLabel, getRiskOperatorLabel, riskLevelLabels, riskOperatorLabels } from '@/utils/labels'
 
 const references = useReferences()
 
@@ -30,23 +31,17 @@ const riskMetricOptions = [
 ] as const
 
 const riskOperatorOptions: Array<{ value: RiskRuleOperator; label: string }> = [
-  { value: '<', label: '<' },
-  { value: '<=', label: '<=' },
-  { value: '>', label: '>' },
-  { value: '>=', label: '>=' },
-  { value: '=', label: '=' },
-  { value: '!=', label: '!=' },
+  { value: '<', label: riskOperatorLabels['<'] },
+  { value: '<=', label: riskOperatorLabels['<='] },
+  { value: '>', label: riskOperatorLabels['>'] },
+  { value: '>=', label: riskOperatorLabels['>='] },
+  { value: '=', label: riskOperatorLabels['='] },
+  { value: '!=', label: riskOperatorLabels['!='] },
 ]
 
 const riskMetricLabels = Object.fromEntries(
   riskMetricOptions.map((item) => [item.value, item.label]),
 ) as Record<string, string>
-
-const riskSeverityLabels = {
-  info: 'Информационный',
-  warning: 'Предупреждение',
-  critical: 'Критический',
-} as const
 
 const organizationTypeForm = reactive({
   id: '',
@@ -97,7 +92,7 @@ const clearFeedback = () => {
 
 const getRiskMetricLabel = (metricCode: string) => riskMetricLabels[metricCode] ?? metricCode
 const getRiskSeverityLabel = (severity: RiskRuleReferenceDto['severity']) =>
-  riskSeverityLabels[severity] ?? severity
+  getRiskLevelLabel(severity)
 
 const runAction = async (action: () => Promise<void>, successMessage: string) => {
   clearFeedback()
@@ -641,8 +636,8 @@ onMounted(async () => {
         <label class="field">
           <span>Уровень</span>
           <select v-model="riskRuleForm.severity">
-            <option value="warning">warning</option>
-            <option value="critical">critical</option>
+            <option value="warning">{{ riskLevelLabels.warning }}</option>
+            <option value="critical">{{ riskLevelLabels.critical }}</option>
           </select>
         </label>
         <label class="field field--wide">
@@ -668,7 +663,7 @@ onMounted(async () => {
           <div>
             <strong>{{ item.name }}</strong>
             <small>
-              {{ getRiskMetricLabel(item.metricCode) }} {{ item.operator }} {{ item.threshold }}
+              {{ getRiskMetricLabel(item.metricCode) }} {{ getRiskOperatorLabel(item.operator) }} {{ item.threshold }}
               · {{ getRiskSeverityLabel(item.severity) }}
               · {{ item.isActive ? 'Активно' : 'Выключено' }}
             </small>

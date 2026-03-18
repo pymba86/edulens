@@ -11,6 +11,7 @@ import { createReferenceLibrary } from "./libraries/references.js";
 import { createReportingPeriodLibrary } from "./libraries/reporting-periods.js";
 import { createReportLibrary } from "./libraries/reports.js";
 import { createStaffingLibrary } from "./libraries/staffing.js";
+import { createUserLibrary } from "./libraries/users.js";
 import { createAuditQueries } from "./queries/audit.js";
 import { createEmployeeRecordQueries } from "./queries/employee-records.js";
 import { createEmployeeQueries } from "./queries/employees.js";
@@ -90,6 +91,10 @@ export const createLibraries = (options: {
     queries: options.queries,
     audit,
   });
+  const users = createUserLibrary({
+    queries: options.queries,
+    audit,
+  });
 
   const reports = createReportLibrary({
     monitoring,
@@ -106,6 +111,7 @@ export const createLibraries = (options: {
     reportingPeriods,
     reports,
     staffing,
+    users,
   };
 };
 

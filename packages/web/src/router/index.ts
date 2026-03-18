@@ -11,6 +11,7 @@ import OrganizationsPage from '@/pages/OrganizationsPage.vue'
 import ReferencesPage from '@/pages/ReferencesPage.vue'
 import ReportingPeriodsPage from '@/pages/ReportingPeriodsPage.vue'
 import ReportsPage from '@/pages/ReportsPage.vue'
+import UsersPage from '@/pages/UsersPage.vue'
 
 const getDefaultAuthorizedRoute = () => {
   const auth = useAuth()
@@ -62,6 +63,14 @@ const routes = [
     path: '/references',
     name: 'references',
     component: ReferencesPage,
+    meta: {
+      roles: ['admin'],
+    },
+  },
+  {
+    path: '/users',
+    name: 'users',
+    component: UsersPage,
     meta: {
       roles: ['admin'],
     },

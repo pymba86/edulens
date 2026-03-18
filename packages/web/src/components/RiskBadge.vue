@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { RiskLevel } from '@edulens/shared'
 
+import { getRiskLevelLabel } from '@/utils/labels'
+
 defineProps<{
   level: RiskLevel
 }>()
@@ -8,7 +10,7 @@ defineProps<{
 
 <template>
   <span :class="['badge', `badge--${level}`]">
-    {{ level }}
+    {{ getRiskLevelLabel(level) }}
   </span>
 </template>
 
@@ -38,4 +40,3 @@ defineProps<{
   color: #b91c1c;
 }
 </style>
-

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
+import type { SubmissionStatus } from '@edulens/shared'
+
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { formatDate, formatDateTime, toDateInputValue } from '@/utils/dates'
+import { getSubmissionStatusLabel, submissionStatusLabels } from '@/utils/labels'
 
 const reportingPeriods = useReportingPeriods()
 const selectedPeriodId = ref('')
@@ -13,6 +16,11 @@ const createForm = reactive({
   dateTo: toDateInputValue(),
   status: 'draft' as 'draft' | 'submitted' | 'approved' | 'rejected',
 })
+
+const submissionStatusOptions = Object.entries(submissionStatusLabels).map(([value, label]) => ({
+  value: value as SubmissionStatus,
+  label,
+}))
 
 const reviewComment = ref('')
 
@@ -84,10 +92,9 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
         <label class="field">
           <span>Статус</span>
           <select v-model="createForm.status">
-            <option value="draft">draft</option>
-            <option value="submitted">submitted</option>
-            <option value="approved">approved</option>
-            <option value="rejected">rejected</option>
+            <option v-for="item in submissionStatusOptions" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
           </select>
         </label>
         <div class="actions">
@@ -114,7 +121,7 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
         >
           <strong>{{ period.name }}</strong>
           <p>{{ formatDate(period.dateFrom) }} - {{ formatDate(period.dateTo) }}</p>
-          <small>Статус периода: {{ period.status }}</small>
+          <small>Статус периода: {{ getSubmissionStatusLabel(period.status) }}</small>
         </article>
       </div>
     </section>
@@ -134,7 +141,7 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
         <article v-for="submission in reportingPeriods.submissions.value" :key="submission.id" class="submission-card">
           <div>
             <strong>{{ submission.organizationName }}</strong>
-            <p>Статус: {{ submission.status }}</p>
+            <p>Статус: {{ getSubmissionStatusLabel(submission.status) }}</p>
             <small>
               Отправлено: {{ formatDateTime(submission.submittedAt) }}
               · Утверждено: {{ formatDateTime(submission.approvedAt) }}

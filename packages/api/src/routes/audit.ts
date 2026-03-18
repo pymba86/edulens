@@ -10,8 +10,10 @@ import { jsonError, jsonOk } from '../utils/response.js'
 
 const auditQuerySchema = z.object({
   entityType: z.string().min(1),
-  entityId: z.string().uuid(),
+  entityId: z.string().min(1),
 })
+
+const uuidSchema = z.string().uuid()
 
 export const createAuditRoutes = ({ libraries }: AppDeps) => {
   const router = new Hono<AppBindings>()
@@ -20,12 +22,20 @@ export const createAuditRoutes = ({ libraries }: AppDeps) => {
     const { entityType, entityId } = c.req.valid('query')
 
     if (entityType === 'organization') {
+      if (!uuidSchema.safeParse(entityId).success) {
+        return jsonError(c, 400, 'VALIDATION_ERROR', 'Invalid organization id')
+      }
+
       const accessError = requireOrganizationAccess(c, entityId)
 
       if (accessError) {
         return accessError
       }
     } else if (entityType === 'employee') {
+      if (!uuidSchema.safeParse(entityId).success) {
+        return jsonError(c, 400, 'VALIDATION_ERROR', 'Invalid employee id')
+      }
+
       const employee = await libraries.employees.getEmployeeById(entityId)
 
       if (!employee) {

@@ -114,9 +114,9 @@ export const runSeed = async () => {
       .execute()
 
     const qualificationCategoryIds = {
-      first: 'qc111111-1111-1111-1111-111111111111',
-      highest: 'qc222222-2222-2222-2222-222222222222',
-      none: 'qc333333-3333-3333-3333-333333333333',
+      first: 'ca111111-1111-1111-1111-111111111111',
+      highest: 'ca222222-2222-2222-2222-222222222222',
+      none: 'ca333333-3333-3333-3333-333333333333',
     }
 
     await db
@@ -142,9 +142,9 @@ export const runSeed = async () => {
       .execute()
 
     const educationTypeIds = {
-      higher: 'et111111-1111-1111-1111-111111111111',
-      secondaryProfessional: 'et222222-2222-2222-2222-222222222222',
-      secondaryGeneral: 'et333333-3333-3333-3333-333333333333',
+      higher: 'ed111111-1111-1111-1111-111111111111',
+      secondaryProfessional: 'ed222222-2222-2222-2222-222222222222',
+      secondaryGeneral: 'ed333333-3333-3333-3333-333333333333',
     }
 
     await db
