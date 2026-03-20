@@ -7,6 +7,7 @@ import { createEmployeeRecordLibrary } from "./libraries/employee-records.js";
 import { createEmployeeLibrary } from "./libraries/employees.js";
 import { createMonitoringLibrary } from "./libraries/monitoring.js";
 import { createOrganizationLibrary } from "./libraries/organizations.js";
+import { createRbacLibrary } from "./libraries/rbac.js";
 import { createReferenceLibrary } from "./libraries/references.js";
 import { createReportingPeriodLibrary } from "./libraries/reporting-periods.js";
 import { createReportLibrary } from "./libraries/reports.js";
@@ -17,8 +18,10 @@ import { createEmployeeRecordQueries } from "./queries/employee-records.js";
 import { createEmployeeQueries } from "./queries/employees.js";
 import { createMonitoringQueries } from "./queries/monitoring.js";
 import { createOrganizationQueries } from "./queries/organizations.js";
+import { createRbacQueries } from "./queries/rbac.js";
 import { createReportingPeriodQueries } from "./queries/reporting-periods.js";
 import { createReferenceQueries } from "./queries/references.js";
+import { createSessionQueries } from "./queries/sessions.js";
 import { createStaffingQueries } from "./queries/staffing.js";
 import { createUserQueries } from "./queries/users.js";
 
@@ -29,22 +32,26 @@ export type Queries = ReturnType<typeof createQueries>;
 
 export const createQueries = (db: DB) => {
   const audit = createAuditQueries(db);
+  const sessions = createSessionQueries(db);
   const users = createUserQueries(db);
   const organizations = createOrganizationQueries(db);
   const employees = createEmployeeQueries(db);
   const employeeRecords = createEmployeeRecordQueries(db);
   const monitoring = createMonitoringQueries(db);
+  const rbac = createRbacQueries(db);
   const references = createReferenceQueries(db);
   const reportingPeriods = createReportingPeriodQueries(db);
   const staffing = createStaffingQueries(db);
 
   return {
     audit,
+    sessions,
     users,
     organizations,
     employees,
     employeeRecords,
     monitoring,
+    rbac,
     references,
     reportingPeriods,
     staffing,
@@ -62,9 +69,13 @@ export const createLibraries = (options: {
   });
   const auth = createAuthLibrary({
     queries: options.queries,
-    jwtSecret: options.authConfig.jwtSecret,
+    sessionTtlMs: options.authConfig.sessionTtlMs,
   });
   const organizations = createOrganizationLibrary({
+    queries: options.queries,
+    audit,
+  });
+  const rbac = createRbacLibrary({
     queries: options.queries,
     audit,
   });
@@ -107,6 +118,7 @@ export const createLibraries = (options: {
     organizations,
     employees,
     employeeRecords,
+    rbac,
     references,
     reportingPeriods,
     reports,

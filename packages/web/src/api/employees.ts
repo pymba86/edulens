@@ -13,30 +13,30 @@ import type {
 
 import { httpClient } from './http'
 
-export const createEmployeeApi = () => {
-  const list = () => httpClient.get<EmployeeListItemDto[]>('/employees')
-  const getById = (id: string) => httpClient.get<EmployeeDetailsDto>(`/employees/${id}`)
+const createEmployeeApi = (basePath: string) => {
+  const list = () => httpClient.get<EmployeeListItemDto[]>(basePath)
+  const getById = (id: string) => httpClient.get<EmployeeDetailsDto>(`${basePath}/${id}`)
   const listByOrganization = (organizationId: string) =>
-    httpClient.get<EmployeeListItemDto[]>(`/employees/by-organization/${organizationId}`)
-  const create = (payload: CreateEmployeeDto) => httpClient.post<EmployeeDetailsDto>('/employees', payload)
+    httpClient.get<EmployeeListItemDto[]>(`${basePath}/by-organization/${organizationId}`)
+  const create = (payload: CreateEmployeeDto) => httpClient.post<EmployeeDetailsDto>(basePath, payload)
   const update = (id: string, payload: UpdateEmployeeDto) =>
-    httpClient.patch<EmployeeDetailsDto>(`/employees/${id}`, payload)
+    httpClient.patch<EmployeeDetailsDto>(`${basePath}/${id}`, payload)
   const listAttestations = (employeeId: string) =>
-    httpClient.get<EmployeeAttestationDto[]>(`/employees/${employeeId}/attestations`)
+    httpClient.get<EmployeeAttestationDto[]>(`${basePath}/${employeeId}/attestations`)
   const createAttestation = (employeeId: string, payload: CreateEmployeeAttestationDto) =>
-    httpClient.post<EmployeeAttestationDto>(`/employees/${employeeId}/attestations`, payload)
+    httpClient.post<EmployeeAttestationDto>(`${basePath}/${employeeId}/attestations`, payload)
   const updateAttestation = (employeeId: string, attestationId: string, payload: UpdateEmployeeAttestationDto) =>
-    httpClient.patch<EmployeeAttestationDto>(`/employees/${employeeId}/attestations/${attestationId}`, payload)
+    httpClient.patch<EmployeeAttestationDto>(`${basePath}/${employeeId}/attestations/${attestationId}`, payload)
   const deleteAttestation = (employeeId: string, attestationId: string) =>
-    httpClient.delete<EmployeeAttestationDto>(`/employees/${employeeId}/attestations/${attestationId}`)
+    httpClient.delete<EmployeeAttestationDto>(`${basePath}/${employeeId}/attestations/${attestationId}`)
   const listTrainings = (employeeId: string) =>
-    httpClient.get<EmployeeTrainingDto[]>(`/employees/${employeeId}/trainings`)
+    httpClient.get<EmployeeTrainingDto[]>(`${basePath}/${employeeId}/trainings`)
   const createTraining = (employeeId: string, payload: CreateEmployeeTrainingDto) =>
-    httpClient.post<EmployeeTrainingDto>(`/employees/${employeeId}/trainings`, payload)
+    httpClient.post<EmployeeTrainingDto>(`${basePath}/${employeeId}/trainings`, payload)
   const updateTraining = (employeeId: string, trainingId: string, payload: UpdateEmployeeTrainingDto) =>
-    httpClient.patch<EmployeeTrainingDto>(`/employees/${employeeId}/trainings/${trainingId}`, payload)
+    httpClient.patch<EmployeeTrainingDto>(`${basePath}/${employeeId}/trainings/${trainingId}`, payload)
   const deleteTraining = (employeeId: string, trainingId: string) =>
-    httpClient.delete<EmployeeTrainingDto>(`/employees/${employeeId}/trainings/${trainingId}`)
+    httpClient.delete<EmployeeTrainingDto>(`${basePath}/${employeeId}/trainings/${trainingId}`)
 
   return {
     list,
@@ -55,4 +55,5 @@ export const createEmployeeApi = () => {
   }
 }
 
-export const employeeApi = createEmployeeApi()
+export const employeeApi = createEmployeeApi('/employees')
+export const organizationEmployeeApi = createEmployeeApi('/org/employees')

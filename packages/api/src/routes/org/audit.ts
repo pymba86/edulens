@@ -2,11 +2,11 @@ import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 
-import type { AppBindings } from '../types/app.js'
+import type { AppBindings } from '../../types/app.js'
 
-import { AppDeps } from '../deps.js'
-import { requireOrganizationAccess, requireRoles } from '../utils/auth.js'
-import { jsonError, jsonOk } from '../utils/response.js'
+import { AppDeps } from '../../deps.js'
+import { requireCurrentOrganizationMatch } from '../../utils/auth.js'
+import { jsonError, jsonOk } from '../../utils/response.js'
 
 const auditQuerySchema = z.object({
   entityType: z.string().min(1),
@@ -15,8 +15,9 @@ const auditQuerySchema = z.object({
 
 const uuidSchema = z.string().uuid()
 
-export const createAuditRoutes = ({ libraries }: AppDeps) => {
+export const createOrganizationAuditRoutes = ({ libraries }: AppDeps) => {
   const router = new Hono<AppBindings>()
+  const auditReadPermissions = ['audit_read_current'] as const
 
   router.get('/', zValidator('query', auditQuerySchema), async (c) => {
     const { entityType, entityId } = c.req.valid('query')
@@ -26,7 +27,7 @@ export const createAuditRoutes = ({ libraries }: AppDeps) => {
         return jsonError(c, 400, 'VALIDATION_ERROR', 'Invalid organization id')
       }
 
-      const accessError = requireOrganizationAccess(c, entityId)
+      const accessError = requireCurrentOrganizationMatch(c, entityId, auditReadPermissions)
 
       if (accessError) {
         return accessError
@@ -42,17 +43,17 @@ export const createAuditRoutes = ({ libraries }: AppDeps) => {
         return jsonError(c, 404, 'NOT_FOUND', 'Employee not found')
       }
 
-      const accessError = requireOrganizationAccess(c, employee.organizationId)
+      const accessError = requireCurrentOrganizationMatch(
+        c,
+        employee.organizationId,
+        auditReadPermissions,
+      )
 
       if (accessError) {
         return accessError
       }
     } else {
-      const accessError = requireRoles(c, ['admin', 'committee_specialist'])
-
-      if (accessError) {
-        return accessError
-      }
+      return jsonError(c, 400, 'INVALID_REQUEST', 'Organization audit supports only organization and employee entities')
     }
 
     return jsonOk(c, await libraries.audit.listByEntity(entityType, entityId))

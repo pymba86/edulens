@@ -8,22 +8,22 @@ import type {
 
 import { httpClient } from './http'
 
-export const createReportingPeriodApi = () => {
-  const list = () => httpClient.get<ReportingPeriodListItemDto[]>('/reporting-periods')
+const createReportingPeriodApi = (basePath: string) => {
+  const list = () => httpClient.get<ReportingPeriodListItemDto[]>(basePath)
   const create = (payload: CreateReportingPeriodDto) =>
-    httpClient.post<ReportingPeriodListItemDto>('/reporting-periods', payload)
+    httpClient.post<ReportingPeriodListItemDto>(basePath, payload)
   const update = (id: string, payload: UpdateReportingPeriodDto) =>
-    httpClient.patch<ReportingPeriodListItemDto>(`/reporting-periods/${id}`, payload)
+    httpClient.patch<ReportingPeriodListItemDto>(`${basePath}/${id}`, payload)
   const listSubmissions = (reportingPeriodId: string, organizationId?: string) =>
     httpClient.get<OrganizationSubmissionDto[]>(
-      `/reporting-periods/${reportingPeriodId}/submissions${organizationId ? `?organizationId=${organizationId}` : ''}`,
+      `${basePath}/${reportingPeriodId}/submissions${organizationId ? `?organizationId=${organizationId}` : ''}`,
     )
   const submit = (reportingPeriodId: string, organizationId?: string) =>
-    httpClient.post<OrganizationSubmissionDto>(`/reporting-periods/${reportingPeriodId}/submit`, {
+    httpClient.post<OrganizationSubmissionDto>(`${basePath}/${reportingPeriodId}/submit`, {
       organizationId,
     })
   const review = (reportingPeriodId: string, payload: ReviewOrganizationSubmissionDto) =>
-    httpClient.post<OrganizationSubmissionDto>(`/reporting-periods/${reportingPeriodId}/review`, payload)
+    httpClient.post<OrganizationSubmissionDto>(`${basePath}/${reportingPeriodId}/review`, payload)
 
   return {
     list,
@@ -35,4 +35,5 @@ export const createReportingPeriodApi = () => {
   }
 }
 
-export const reportingPeriodApi = createReportingPeriodApi()
+export const reportingPeriodApi = createReportingPeriodApi('/reporting-periods')
+export const organizationReportingPeriodApi = createReportingPeriodApi('/org/reporting-periods')

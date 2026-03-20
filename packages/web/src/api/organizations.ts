@@ -2,13 +2,13 @@ import type { CreateOrganizationDto, OrganizationDetailsDto, OrganizationListIte
 
 import { httpClient } from './http'
 
-export const createOrganizationApi = () => {
-  const list = () => httpClient.get<OrganizationListItemDto[]>('/organizations')
-  const getById = (id: string) => httpClient.get<OrganizationDetailsDto>(`/organizations/${id}`)
-  const create = (payload: CreateOrganizationDto) => httpClient.post<OrganizationDetailsDto>('/organizations', payload)
+const createOrganizationApi = (basePath: string) => {
+  const list = () => httpClient.get<OrganizationListItemDto[]>(basePath)
+  const getById = (id: string) => httpClient.get<OrganizationDetailsDto>(`${basePath}/${id}`)
+  const create = (payload: CreateOrganizationDto) => httpClient.post<OrganizationDetailsDto>(basePath, payload)
   const update = (id: string, payload: UpdateOrganizationDto) =>
-    httpClient.patch<OrganizationDetailsDto>(`/organizations/${id}`, payload)
-  const listTypes = () => httpClient.get<SelectOptionDto[]>('/organizations/types')
+    httpClient.patch<OrganizationDetailsDto>(`${basePath}/${id}`, payload)
+  const listTypes = () => httpClient.get<SelectOptionDto[]>(`${basePath}/types`)
 
   return {
     list,
@@ -19,5 +19,5 @@ export const createOrganizationApi = () => {
   }
 }
 
-export const organizationApi = createOrganizationApi()
-
+export const organizationApi = createOrganizationApi('/organizations')
+export const organizationContextApi = createOrganizationApi('/org/organizations')

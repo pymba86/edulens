@@ -3,14 +3,31 @@ import assert from 'node:assert/strict'
 
 import type { CurrentUserDto } from '@edulens/shared'
 
-import { canAccessOrganization, hasRole } from '../src/utils/auth.js'
+import { hasAllPermission, hasCurrentOrganizationAccess } from '../src/utils/auth.js'
+
+const operatorOrganizations = [
+  {
+    id: 'org-1',
+    name: 'Org 1',
+    shortName: 'O1',
+    isActive: true,
+  },
+  {
+    id: 'org-2',
+    name: 'Org 2',
+    shortName: 'O2',
+    isActive: true,
+  },
+]
 
 const adminUser: CurrentUserDto = {
   id: '1',
   email: 'admin@edulens.local',
   fullName: 'Admin',
-  roleCode: 'admin',
-  organizationId: null,
+  contextType: 'base',
+  allPermissionCodes: ['organizations_read_all'],
+  activeOrganizationPermissionCodes: [],
+  activeOrganizationId: null,
   organizations: [],
 }
 
@@ -18,30 +35,19 @@ const operatorUser: CurrentUserDto = {
   id: '2',
   email: 'operator@edulens.local',
   fullName: 'Operator',
-  roleCode: 'organization_operator',
-  organizationId: 'org-1',
-  organizations: [
-    {
-      id: 'org-1',
-      name: 'Org 1',
-      shortName: 'O1',
-      isActive: true,
-    },
-    {
-      id: 'org-2',
-      name: 'Org 2',
-      shortName: 'O2',
-      isActive: true,
-    },
-  ],
+  contextType: 'organization',
+  allPermissionCodes: [],
+  activeOrganizationPermissionCodes: ['organizations_read_current'],
+  activeOrganizationId: 'org-1',
+  organizations: operatorOrganizations,
 }
 
-test('hasRole returns true for allowed admin role', () => {
-  assert.equal(hasRole(adminUser, ['admin']), true)
+test('hasAllPermission returns true for granted permission', () => {
+  assert.equal(hasAllPermission(adminUser, 'organizations_read_all'), true)
 })
 
-test('operator can access assigned organizations only', () => {
-  assert.equal(canAccessOrganization(operatorUser, 'org-1'), true)
-  assert.equal(canAccessOrganization(operatorUser, 'org-2'), true)
-  assert.equal(canAccessOrganization(operatorUser, 'org-3'), false)
+test('assigned user can access only assigned organizations with current organization permission', () => {
+  assert.equal(hasCurrentOrganizationAccess(operatorUser, 'org-1', ['organizations_read_current']), true)
+  assert.equal(hasCurrentOrganizationAccess(operatorUser, 'org-2', ['organizations_read_current']), false)
+  assert.equal(hasCurrentOrganizationAccess(operatorUser, 'org-3', ['organizations_read_current']), false)
 })

@@ -2,9 +2,12 @@ import { ref } from 'vue'
 
 import type { ReportExportRequestDto, SummaryReportDto } from '@edulens/shared'
 
-import { reportApi } from '@/api/reports'
+import { organizationReportApi, reportApi } from '@/api/reports'
 
-export const useReports = () => {
+type ReportScope = 'admin' | 'organization'
+
+export const useReports = (scope: ReportScope) => {
+  const api = scope === 'admin' ? reportApi : organizationReportApi
   const summaryReport = ref<SummaryReportDto | null>(null)
   const isLoading = ref(false)
 
@@ -12,13 +15,13 @@ export const useReports = () => {
     isLoading.value = true
 
     try {
-      summaryReport.value = await reportApi.getSummary(reportingPeriodId)
+      summaryReport.value = await api.getSummary(reportingPeriodId)
     } finally {
       isLoading.value = false
     }
   }
 
-  const exportSummaryReport = async (payload: ReportExportRequestDto) => reportApi.exportReport(payload)
+  const exportSummaryReport = async (payload: ReportExportRequestDto) => api.exportReport(payload)
 
   return {
     summaryReport,

@@ -29,7 +29,9 @@ services:
       DB_POOL_SIZE: 20
       API_PORT: 3000
       API_HOST: 0.0.0.0
-      JWT_SECRET: change-me
+      SESSION_COOKIE_NAME: edulens_session
+      SESSION_TTL_HOURS: 12
+      SESSION_COOKIE_SECURE: "false"
     depends_on:
       postgres:
         condition: service_healthy

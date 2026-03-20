@@ -1,4 +1,7 @@
-import type { RoleCode } from '../enums/roles.js'
+import type {
+  AllPermissionCode,
+  OrganizationPermissionCode,
+} from '../constants/permissions.js'
 
 export interface LoginRequestDto {
   email: string
@@ -16,16 +19,28 @@ export interface AuthOrganizationDto {
   isActive: boolean
 }
 
-export interface CurrentUserDto {
+interface CurrentUserBaseFieldsDto {
   id: string
   email: string
   fullName: string
-  roleCode: RoleCode
-  organizationId: string | null
+  allPermissionCodes: AllPermissionCode[]
   organizations: AuthOrganizationDto[]
 }
 
+export interface BaseCurrentUserDto extends CurrentUserBaseFieldsDto {
+  contextType: 'base'
+  activeOrganizationId: null
+  activeOrganizationPermissionCodes: OrganizationPermissionCode[]
+}
+
+export interface ScopedCurrentUserDto extends CurrentUserBaseFieldsDto {
+  contextType: 'organization'
+  activeOrganizationId: string
+  activeOrganizationPermissionCodes: OrganizationPermissionCode[]
+}
+
+export type CurrentUserDto = BaseCurrentUserDto | ScopedCurrentUserDto
+
 export interface AuthResponseDto {
-  token: string
   user: CurrentUserDto
 }

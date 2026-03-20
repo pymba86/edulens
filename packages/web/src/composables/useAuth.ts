@@ -1,30 +1,74 @@
 import { computed, ref } from 'vue'
 
-import type { AuthResponseDto, CurrentUserDto, LoginRequestDto, RoleCode } from '@edulens/shared'
+import type {
+  AllPermissionCode,
+  CurrentUserDto,
+  LoginRequestDto,
+  OrganizationPermissionCode,
+} from '@edulens/shared'
 
 import { authApi } from '@/api/auth'
-import { authTokenStorageKey } from '@/api/http'
 
 const currentUser = ref<CurrentUserDto | null>(null)
 const isLoading = ref(false)
 const errorMessage = ref('')
 const initialized = ref(false)
 
-const getStoredToken = () => localStorage.getItem(authTokenStorageKey)
-
-const setSession = (authResult: AuthResponseDto) => {
-  localStorage.setItem(authTokenStorageKey, authResult.token)
-  currentUser.value = authResult.user
+const setSession = (user: CurrentUserDto) => {
+  currentUser.value = user
 }
 
 const clearSession = () => {
-  localStorage.removeItem(authTokenStorageKey)
   currentUser.value = null
 }
 
+const normalizeOrganizationRequirement = (
+  requirement: OrganizationPermissionCode | OrganizationPermissionCode[],
+) => (Array.isArray(requirement) ? requirement : [requirement])
+
 export const useAuth = () => {
-  const hasRole = (roles: RoleCode[]) =>
-    Boolean(currentUser.value && roles.includes(currentUser.value.roleCode))
+  const hasAllPermission = (permissionCode: AllPermissionCode) =>
+    Boolean(currentUser.value && currentUser.value.allPermissionCodes.includes(permissionCode))
+
+  const hasAnyAllPermission = (permissionCodes: AllPermissionCode[]) =>
+    Boolean(currentUser.value && permissionCodes.some((permissionCode) =>
+      currentUser.value?.allPermissionCodes.includes(permissionCode)))
+
+  const hasCurrentOrganizationPermission = (organizationId: string, permissionCode: OrganizationPermissionCode) =>
+    Boolean(
+      currentUser.value
+      && currentUser.value.activeOrganizationId === organizationId
+      && currentUser.value.activeOrganizationPermissionCodes.includes(permissionCode),
+    )
+
+  const hasAnyCurrentOrganizationPermission = (permissionCodes: OrganizationPermissionCode[]) =>
+    Boolean(currentUser.value && permissionCodes.some((permissionCode) =>
+      currentUser.value?.activeOrganizationPermissionCodes.includes(permissionCode)))
+
+  const hasCurrentOrganizationAccess = (
+    organizationId: string,
+    requirement: OrganizationPermissionCode | OrganizationPermissionCode[],
+  ) => {
+    if (!currentUser.value) {
+      return false
+    }
+
+    const permissionCodes = normalizeOrganizationRequirement(requirement)
+
+    return currentUser.value.activeOrganizationId === organizationId
+      && permissionCodes.some((permissionCode) =>
+        currentUser.value?.activeOrganizationPermissionCodes.includes(permissionCode))
+  }
+
+  const needsOrganizationContext = (params: {
+    organizationPermissions?: OrganizationPermissionCode[]
+  }) =>
+    Boolean(
+      currentUser.value
+      && currentUser.value?.organizations.length
+      && Boolean(params.organizationPermissions?.length)
+      && !currentUser.value?.activeOrganizationId
+    )
 
   const login = async (payload: LoginRequestDto) => {
     isLoading.value = true
@@ -32,7 +76,7 @@ export const useAuth = () => {
 
     try {
       const authResult = await authApi.login(payload)
-      setSession(authResult)
+      setSession(authResult.user)
       return authResult.user
     } catch (error) {
       errorMessage.value = error instanceof Error ? error.message : 'Login failed'
@@ -50,7 +94,7 @@ export const useAuth = () => {
       const authResult = await authApi.switchOrganization({
         organizationId,
       })
-      setSession(authResult)
+      setSession(authResult.user)
       return authResult.user
     } catch (error) {
       errorMessage.value = error instanceof Error ? error.message : 'Organization switch failed'
@@ -65,13 +109,6 @@ export const useAuth = () => {
       return
     }
 
-    const token = getStoredToken()
-
-    if (!token) {
-      initialized.value = true
-      return
-    }
-
     try {
       currentUser.value = await authApi.me()
     } catch {
@@ -83,9 +120,7 @@ export const useAuth = () => {
 
   const logout = async () => {
     try {
-      if (getStoredToken()) {
-        await authApi.logout()
-      }
+      await authApi.logout()
     } finally {
       clearSession()
     }
@@ -96,8 +131,14 @@ export const useAuth = () => {
     isLoading,
     errorMessage,
     initialized,
-    isAuthenticated: computed(() => Boolean(currentUser.value && getStoredToken())),
-    hasRole,
+    isAuthenticated: computed(() => Boolean(currentUser.value)),
+    hasAllPermission,
+    hasAnyAllPermission,
+    hasCurrentOrganizationPermission,
+    hasAnyCurrentOrganizationPermission,
+    hasCurrentOrganizationAccess,
+    needsOrganizationContext,
+    canSelectOrganizations: computed(() => (currentUser.value?.organizations.length ?? 0) > 0),
     initialize,
     login,
     logout,

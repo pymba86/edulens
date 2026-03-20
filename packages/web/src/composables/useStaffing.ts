@@ -2,7 +2,7 @@ import { ref } from 'vue'
 
 import type { CreateStaffingUnitDto, StaffingUnitDto, UpdateStaffingUnitDto } from '@edulens/shared'
 
-import { staffingApi } from '@/api/staffing'
+import { organizationStaffingApi } from '@/api/staffing'
 
 export const useStaffing = () => {
   const staffingUnits = ref<StaffingUnitDto[]>([])
@@ -12,26 +12,26 @@ export const useStaffing = () => {
     isLoading.value = true
 
     try {
-      staffingUnits.value = await staffingApi.listByOrganization(organizationId, reportingPeriodId)
+      staffingUnits.value = await organizationStaffingApi.listByOrganization(organizationId, reportingPeriodId)
     } finally {
       isLoading.value = false
     }
   }
 
   const createStaffing = async (payload: CreateStaffingUnitDto) => {
-    const created = await staffingApi.create(payload)
+    const created = await organizationStaffingApi.create(payload)
     staffingUnits.value = [...staffingUnits.value, created]
     return created
   }
 
   const updateStaffing = async (id: string, payload: UpdateStaffingUnitDto) => {
-    const updated = await staffingApi.update(id, payload)
+    const updated = await organizationStaffingApi.update(id, payload)
     staffingUnits.value = staffingUnits.value.map((item) => (item.id === id ? updated : item))
     return updated
   }
 
   const deleteStaffing = async (id: string) => {
-    const deleted = await staffingApi.remove(id)
+    const deleted = await organizationStaffingApi.remove(id)
     staffingUnits.value = staffingUnits.value.filter((item) => item.id !== id)
     return deleted
   }

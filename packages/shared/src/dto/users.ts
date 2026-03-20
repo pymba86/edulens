@@ -1,15 +1,27 @@
-import type { RoleCode } from '../enums/roles.js'
+import type { PermissionCode } from '../constants/permissions.js'
 
 import type { AuthOrganizationDto } from './auth.js'
+import type { RoleSummaryDto } from './rbac.js'
+
+export interface UserOrganizationRoleAssignmentDto {
+  organization: AuthOrganizationDto
+  role: RoleSummaryDto
+}
+
+export interface UpsertUserOrganizationRoleAssignmentDto {
+  organizationId: string
+  roleId: string
+}
 
 export interface UserAccountDto {
   id: string
   email: string
   fullName: string
-  roleCode: RoleCode
-  roleName: string
+  roles: RoleSummaryDto[]
+  globalRoles: RoleSummaryDto[]
+  organizationRoleAssignments: UserOrganizationRoleAssignmentDto[]
+  permissionCodes: PermissionCode[]
   isActive: boolean
-  organizationId: string | null
   organizations: AuthOrganizationDto[]
   createdAt: string
   updatedAt: string
@@ -19,10 +31,10 @@ export interface CreateUserAccountDto {
   email: string
   fullName: string
   password: string
-  roleCode: RoleCode
+  globalRoleIds: string[]
+  organizationIds: string[]
+  organizationRoleAssignments: UpsertUserOrganizationRoleAssignmentDto[]
   isActive?: boolean
-  organizationId?: string | null
-  organizationIds?: string[]
 }
 
 export interface UpdateUserAccountDto extends Partial<Omit<CreateUserAccountDto, 'password'>> {

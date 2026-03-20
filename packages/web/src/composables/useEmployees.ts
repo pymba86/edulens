@@ -13,7 +13,7 @@ import type {
   UpdateEmployeeTrainingDto,
 } from '@edulens/shared'
 
-import { employeeApi } from '@/api/employees'
+import { organizationEmployeeApi } from '@/api/employees'
 
 export const useEmployees = () => {
   const employees = ref<EmployeeListItemDto[]>([])
@@ -26,7 +26,7 @@ export const useEmployees = () => {
     isLoading.value = true
 
     try {
-      employees.value = await employeeApi.list()
+      employees.value = await organizationEmployeeApi.list()
     } finally {
       isLoading.value = false
     }
@@ -36,7 +36,7 @@ export const useEmployees = () => {
     isLoading.value = true
 
     try {
-      employees.value = await employeeApi.listByOrganization(organizationId)
+      employees.value = await organizationEmployeeApi.listByOrganization(organizationId)
     } finally {
       isLoading.value = false
     }
@@ -46,28 +46,28 @@ export const useEmployees = () => {
     isLoading.value = true
 
     try {
-      employee.value = await employeeApi.getById(id)
+      employee.value = await organizationEmployeeApi.getById(id)
     } finally {
       isLoading.value = false
     }
   }
 
   const createEmployee = async (payload: CreateEmployeeDto) => {
-    employee.value = await employeeApi.create(payload)
+    employee.value = await organizationEmployeeApi.create(payload)
     return employee.value
   }
 
   const updateEmployee = async (id: string, payload: UpdateEmployeeDto) => {
-    employee.value = await employeeApi.update(id, payload)
+    employee.value = await organizationEmployeeApi.update(id, payload)
     return employee.value
   }
 
   const loadAttestations = async (employeeId: string) => {
-    attestations.value = await employeeApi.listAttestations(employeeId)
+    attestations.value = await organizationEmployeeApi.listAttestations(employeeId)
   }
 
   const createAttestation = async (employeeId: string, payload: CreateEmployeeAttestationDto) => {
-    const created = await employeeApi.createAttestation(employeeId, payload)
+    const created = await organizationEmployeeApi.createAttestation(employeeId, payload)
     attestations.value = [created, ...attestations.value]
     return created
   }
@@ -77,23 +77,23 @@ export const useEmployees = () => {
     attestationId: string,
     payload: UpdateEmployeeAttestationDto,
   ) => {
-    const updated = await employeeApi.updateAttestation(employeeId, attestationId, payload)
+    const updated = await organizationEmployeeApi.updateAttestation(employeeId, attestationId, payload)
     attestations.value = attestations.value.map((item) => (item.id === attestationId ? updated : item))
     return updated
   }
 
   const deleteAttestation = async (employeeId: string, attestationId: string) => {
-    const deleted = await employeeApi.deleteAttestation(employeeId, attestationId)
+    const deleted = await organizationEmployeeApi.deleteAttestation(employeeId, attestationId)
     attestations.value = attestations.value.filter((item) => item.id !== attestationId)
     return deleted
   }
 
   const loadTrainings = async (employeeId: string) => {
-    trainings.value = await employeeApi.listTrainings(employeeId)
+    trainings.value = await organizationEmployeeApi.listTrainings(employeeId)
   }
 
   const createTraining = async (employeeId: string, payload: CreateEmployeeTrainingDto) => {
-    const created = await employeeApi.createTraining(employeeId, payload)
+    const created = await organizationEmployeeApi.createTraining(employeeId, payload)
     trainings.value = [created, ...trainings.value]
     return created
   }
@@ -103,13 +103,13 @@ export const useEmployees = () => {
     trainingId: string,
     payload: UpdateEmployeeTrainingDto,
   ) => {
-    const updated = await employeeApi.updateTraining(employeeId, trainingId, payload)
+    const updated = await organizationEmployeeApi.updateTraining(employeeId, trainingId, payload)
     trainings.value = trainings.value.map((item) => (item.id === trainingId ? updated : item))
     return updated
   }
 
   const deleteTraining = async (employeeId: string, trainingId: string) => {
-    const deleted = await employeeApi.deleteTraining(employeeId, trainingId)
+    const deleted = await organizationEmployeeApi.deleteTraining(employeeId, trainingId)
     trainings.value = trainings.value.filter((item) => item.id !== trainingId)
     return deleted
   }

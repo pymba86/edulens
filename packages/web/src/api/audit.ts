@@ -2,10 +2,10 @@ import type { AuditLogDto } from '@edulens/shared'
 
 import { httpClient } from './http'
 
-export const createAuditApi = () => {
+const createAuditApi = (basePath: string) => {
   const listByEntity = (entityType: string, entityId: string) =>
     httpClient.get<AuditLogDto[]>(
-      `/audit?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}`,
+      `${basePath}?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}`,
     )
 
   return {
@@ -13,4 +13,5 @@ export const createAuditApi = () => {
   }
 }
 
-export const auditApi = createAuditApi()
+export const auditApi = createAuditApi('/audit')
+export const organizationAuditApi = createAuditApi('/org/audit')

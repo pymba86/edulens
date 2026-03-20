@@ -13,14 +13,7 @@ const form = reactive({
 })
 
 const handleSubmit = async () => {
-  const user = await auth.login(form)
-  const organizationId = user.organizationId ?? user.organizations[0]?.id
-
-  if (user.roleCode === 'organization_operator' && organizationId) {
-    await router.push(`/organizations/${organizationId}`)
-    return
-  }
-
+  await auth.login(form)
   await router.push('/')
 }
 </script>

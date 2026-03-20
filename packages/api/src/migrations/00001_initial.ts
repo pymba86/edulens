@@ -8,6 +8,11 @@ export const up = async (db: Kysely<Database>) => {
     .addColumn('id', 'uuid', (column) => column.primaryKey())
     .addColumn('code', 'varchar(64)', (column) => column.notNull().unique())
     .addColumn('name', 'varchar(255)', (column) => column.notNull())
+    .addColumn('description', 'text')
+    .addColumn('is_system', 'boolean', (column) => column.notNull().defaultTo(false))
+    .addColumn('role_type', 'varchar(32)', (column) => column.notNull())
+    .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
+    .addColumn('updated_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .execute()
 
   await db.schema
@@ -67,17 +72,16 @@ export const up = async (db: Kysely<Database>) => {
     .addColumn('email', 'varchar(255)', (column) => column.notNull().unique())
     .addColumn('password_hash', 'varchar(255)', (column) => column.notNull())
     .addColumn('full_name', 'varchar(255)', (column) => column.notNull())
-    .addColumn('organization_id', 'uuid', (column) => column.references('organizations.id').onDelete('set null'))
     .addColumn('is_active', 'boolean', (column) => column.notNull().defaultTo(true))
     .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .addColumn('updated_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .execute()
 
   await db.schema
-    .createTable('user_roles')
+    .createTable('user_global_roles')
     .addColumn('user_id', 'uuid', (column) => column.notNull().references('users.id').onDelete('cascade'))
     .addColumn('role_id', 'uuid', (column) => column.notNull().references('roles.id').onDelete('cascade'))
-    .addPrimaryKeyConstraint('user_roles_pk', ['user_id', 'role_id'])
+    .addPrimaryKeyConstraint('user_global_roles_pk', ['user_id', 'role_id'])
     .execute()
 
   await db.schema
@@ -89,6 +93,41 @@ export const up = async (db: Kysely<Database>) => {
       column.notNull().references('organizations.id').onDelete('cascade'),
     )
     .addPrimaryKeyConstraint('user_organizations_pk', ['user_id', 'organization_id'])
+    .execute()
+
+  await db.schema
+    .createTable('role_permissions')
+    .addColumn('role_id', 'uuid', (column) => column.notNull().references('roles.id').onDelete('cascade'))
+    .addColumn('permission_code', 'varchar(128)', (column) => column.notNull())
+    .addPrimaryKeyConstraint('role_permissions_pk', ['role_id', 'permission_code'])
+    .execute()
+
+  await db.schema
+    .createTable('user_organization_roles')
+    .addColumn('user_id', 'uuid', (column) =>
+      column.notNull().references('users.id').onDelete('cascade'),
+    )
+    .addColumn('organization_id', 'uuid', (column) =>
+      column.notNull().references('organizations.id').onDelete('cascade'),
+    )
+    .addColumn('role_id', 'uuid', (column) =>
+      column.notNull().references('roles.id').onDelete('cascade'),
+    )
+    .addPrimaryKeyConstraint('user_organization_roles_pk', ['user_id', 'organization_id', 'role_id'])
+    .execute()
+
+  await db.schema
+    .createTable('auth_sessions')
+    .addColumn('id', 'uuid', (column) => column.primaryKey())
+    .addColumn('user_id', 'uuid', (column) =>
+      column.notNull().references('users.id').onDelete('cascade'),
+    )
+    .addColumn('active_organization_id', 'uuid', (column) =>
+      column.references('organizations.id').onDelete('set null'),
+    )
+    .addColumn('current_user_json', 'jsonb')
+    .addColumn('expires_at', 'timestamptz', (column) => column.notNull())
+    .addColumn('created_at', 'timestamptz', (column) => column.notNull().defaultTo(sql`now()`))
     .execute()
 
   await db.schema
@@ -291,6 +330,24 @@ export const up = async (db: Kysely<Database>) => {
     .execute()
 
   await db.schema
+    .createIndex('user_organizations_organization_id_idx')
+    .on('user_organizations')
+    .column('organization_id')
+    .execute()
+
+  await db.schema
+    .createIndex('auth_sessions_user_id_idx')
+    .on('auth_sessions')
+    .column('user_id')
+    .execute()
+
+  await db.schema
+    .createIndex('auth_sessions_expires_at_idx')
+    .on('auth_sessions')
+    .column('expires_at')
+    .execute()
+
+  await db.schema
     .createIndex('audit_logs_entity_lookup_idx')
     .on('audit_logs')
     .columns(['entity_type', 'entity_id', 'created_at'])
@@ -309,8 +366,11 @@ export const down = async (db: Kysely<Database>) => {
   await db.schema.dropTable('employees').ifExists().execute()
   await db.schema.dropTable('organization_submissions').ifExists().execute()
   await db.schema.dropTable('reporting_periods').ifExists().execute()
+  await db.schema.dropTable('auth_sessions').ifExists().execute()
+  await db.schema.dropTable('user_organization_roles').ifExists().execute()
   await db.schema.dropTable('user_organizations').ifExists().execute()
-  await db.schema.dropTable('user_roles').ifExists().execute()
+  await db.schema.dropTable('role_permissions').ifExists().execute()
+  await db.schema.dropTable('user_global_roles').ifExists().execute()
   await db.schema.dropTable('users').ifExists().execute()
   await db.schema.dropTable('organizations').ifExists().execute()
   await db.schema.dropTable('positions').ifExists().execute()

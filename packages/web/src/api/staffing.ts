@@ -2,16 +2,16 @@ import type { CreateStaffingUnitDto, StaffingUnitDto, UpdateStaffingUnitDto } fr
 
 import { httpClient } from './http'
 
-export const createStaffingApi = () => {
+const createStaffingApi = (basePath: string) => {
   const listByOrganization = (organizationId: string, reportingPeriodId?: string) =>
     httpClient.get<StaffingUnitDto[]>(
-      `/staffing/organization/${organizationId}${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`,
+      `${basePath}/organization/${organizationId}${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`,
     )
   const create = (payload: CreateStaffingUnitDto) =>
-    httpClient.post<StaffingUnitDto>('/staffing', payload)
+    httpClient.post<StaffingUnitDto>(basePath, payload)
   const update = (id: string, payload: UpdateStaffingUnitDto) =>
-    httpClient.patch<StaffingUnitDto>(`/staffing/${id}`, payload)
-  const remove = (id: string) => httpClient.delete<StaffingUnitDto>(`/staffing/${id}`)
+    httpClient.patch<StaffingUnitDto>(`${basePath}/${id}`, payload)
+  const remove = (id: string) => httpClient.delete<StaffingUnitDto>(`${basePath}/${id}`)
 
   return {
     listByOrganization,
@@ -21,4 +21,5 @@ export const createStaffingApi = () => {
   }
 }
 
-export const staffingApi = createStaffingApi()
+export const staffingApi = createStaffingApi('/staffing')
+export const organizationStaffingApi = createStaffingApi('/org/staffing')

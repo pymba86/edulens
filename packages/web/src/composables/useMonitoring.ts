@@ -2,9 +2,12 @@ import { ref } from 'vue'
 
 import type { DashboardSummaryDto, DynamicsPointDto, MonitoringSummaryRowDto, RiskEventDto } from '@edulens/shared'
 
-import { monitoringApi } from '@/api/monitoring'
+import { monitoringApi, organizationMonitoringApi } from '@/api/monitoring'
 
-export const useMonitoring = () => {
+type MonitoringScope = 'admin' | 'organization'
+
+export const useMonitoring = (scope: MonitoringScope) => {
+  const api = scope === 'admin' ? monitoringApi : organizationMonitoringApi
   const dashboard = ref<DashboardSummaryDto | null>(null)
   const summaryRows = ref<MonitoringSummaryRowDto[]>([])
   const risks = ref<RiskEventDto[]>([])
@@ -15,7 +18,7 @@ export const useMonitoring = () => {
     isLoading.value = true
 
     try {
-      dashboard.value = await monitoringApi.getDashboard(reportingPeriodId)
+      dashboard.value = await api.getDashboard(reportingPeriodId)
     } finally {
       isLoading.value = false
     }
@@ -25,18 +28,18 @@ export const useMonitoring = () => {
     isLoading.value = true
 
     try {
-      summaryRows.value = await monitoringApi.getSummary(reportingPeriodId)
+      summaryRows.value = await api.getSummary(reportingPeriodId)
     } finally {
       isLoading.value = false
     }
   }
 
   const loadRisks = async (reportingPeriodId?: string) => {
-    risks.value = await monitoringApi.getRisks(reportingPeriodId)
+    risks.value = await api.getRisks(reportingPeriodId)
   }
 
   const loadDynamics = async () => {
-    dynamics.value = await monitoringApi.getDynamics()
+    dynamics.value = await api.getDynamics()
   }
 
   return {

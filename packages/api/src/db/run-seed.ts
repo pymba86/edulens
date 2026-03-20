@@ -1,3 +1,5 @@
+import { allPermissionCodes } from '@edulens/shared'
+
 import { createDb } from './client.js'
 
 export const runSeed = async () => {
@@ -11,25 +13,96 @@ export const runSeed = async () => {
     }
 
     await db
+      .deleteFrom('users')
+      .where('email', 'in', [
+        'admin@edulens.local',
+        'committee@edulens.local',
+        'school1@edulens.local',
+        'kindergarten1@edulens.local',
+      ])
+      .execute()
+
+    await db
+      .deleteFrom('roles')
+      .where('code', 'in', [
+        'admin',
+        'organization_operator',
+        'committee_specialist',
+      ])
+      .execute()
+
+    await db
       .insertInto('roles')
       .values([
         {
           id: roleIds.admin,
           code: 'admin',
           name: 'Администратор',
+          description: 'Системная роль с полным доступом ко всем разделам приложения',
+          is_system: true,
+          role_type: 'global',
         },
         {
           id: roleIds.organizationOperator,
           code: 'organization_operator',
           name: 'Оператор организации',
+          description: 'Заполняет и отправляет кадровые данные закрепленных организаций',
+          is_system: false,
+          role_type: 'organization',
         },
         {
           id: roleIds.committeeSpecialist,
           code: 'committee_specialist',
           name: 'Специалист комитета',
+          description: 'Просматривает сводные данные, отчеты и проверяет отправки организаций',
+          is_system: false,
+          role_type: 'global',
         },
       ])
       .onConflict((operation) => operation.column('code').doNothing())
+      .execute()
+
+    const rolePermissionCodes = {
+      admin: [...allPermissionCodes],
+      organizationOperator: [
+        'references_read_current',
+        'organizations_read_current',
+        'employees_read_current',
+        'employees_manage_current',
+        'staffing_read_current',
+        'staffing_manage_current',
+        'monitoring_read_current',
+        'reports_read_current',
+        'reports_export_current',
+        'reporting_periods_read_current',
+        'reporting_periods_submit_current',
+        'audit_read_current',
+      ],
+      committeeSpecialist: [
+        'references_read_all',
+        'organizations_read_all',
+        'employees_read_all',
+        'staffing_read_all',
+        'monitoring_read_all',
+        'reports_read_all',
+        'reports_export_all',
+        'reporting_periods_read_all',
+        'reporting_periods_manage_all',
+        'reporting_periods_review_all',
+        'audit_read_all',
+      ],
+    } as const
+
+    await db
+      .insertInto('role_permissions')
+      .values(
+        Object.entries(rolePermissionCodes).flatMap(([roleKey, permissionCodes]) =>
+          permissionCodes.map((permissionCode) => ({
+            role_id: roleIds[roleKey as keyof typeof roleIds],
+            permission_code: permissionCode,
+          })),
+        ),
+      )
       .execute()
 
     const typeIds = {
@@ -250,7 +323,6 @@ export const runSeed = async () => {
           email: 'admin@edulens.local',
           password_hash: 'plain:admin123',
           full_name: 'Администратор EduLens',
-          organization_id: null,
           is_active: true,
         },
         {
@@ -258,7 +330,6 @@ export const runSeed = async () => {
           email: 'committee@edulens.local',
           password_hash: 'plain:committee123',
           full_name: 'Специалист комитета',
-          organization_id: null,
           is_active: true,
         },
         {
@@ -266,7 +337,6 @@ export const runSeed = async () => {
           email: 'school1@edulens.local',
           password_hash: 'plain:school123',
           full_name: 'Оператор СОШ №1',
-          organization_id: organizationIds.school1,
           is_active: true,
         },
         {
@@ -274,15 +344,13 @@ export const runSeed = async () => {
           email: 'kindergarten1@edulens.local',
           password_hash: 'plain:kindergarten123',
           full_name: 'Оператор ДС "Ромашка"',
-          organization_id: organizationIds.kindergarten1,
           is_active: true,
         },
       ])
-      .onConflict((operation) => operation.column('email').doNothing())
       .execute()
 
     await db
-      .insertInto('user_roles')
+      .insertInto('user_global_roles')
       .values([
         {
           user_id: userIds.admin,
@@ -292,16 +360,7 @@ export const runSeed = async () => {
           user_id: userIds.committee,
           role_id: roleIds.committeeSpecialist,
         },
-        {
-          user_id: userIds.schoolOperator,
-          role_id: roleIds.organizationOperator,
-        },
-        {
-          user_id: userIds.kindergartenOperator,
-          role_id: roleIds.organizationOperator,
-        },
       ])
-      .onConflict((operation) => operation.columns(['user_id', 'role_id']).doNothing())
       .execute()
 
     await db
@@ -320,7 +379,27 @@ export const runSeed = async () => {
           organization_id: organizationIds.kindergarten1,
         },
       ])
-      .onConflict((operation) => operation.columns(['user_id', 'organization_id']).doNothing())
+      .execute()
+
+    await db
+      .insertInto('user_organization_roles')
+      .values([
+        {
+          user_id: userIds.schoolOperator,
+          organization_id: organizationIds.school1,
+          role_id: roleIds.organizationOperator,
+        },
+        {
+          user_id: userIds.schoolOperator,
+          organization_id: organizationIds.supplementary1,
+          role_id: roleIds.organizationOperator,
+        },
+        {
+          user_id: userIds.kindergartenOperator,
+          organization_id: organizationIds.kindergarten1,
+          role_id: roleIds.organizationOperator,
+        },
+      ])
       .execute()
 
     const employeeIds = {

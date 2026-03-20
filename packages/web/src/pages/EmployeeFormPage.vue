@@ -3,17 +3,23 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
 import { useAudit } from '@/composables/useAudit'
-import { referenceApi } from '@/api/references'
+import { organizationReferenceApi } from '@/api/references'
+import { useAuth } from '@/composables/useAuth'
 import { useEmployees } from '@/composables/useEmployees'
 import { formatDate, formatDateTime, toDateInputValue } from '@/utils/dates'
 
 const router = useRouter()
 const route = useRoute()
+const auth = useAuth()
 const employeesState = useEmployees()
 const audit = useAudit()
 const organizationId = computed(() => route.params.organizationId as string)
 const employeeId = computed(() => route.params.employeeId as string | undefined)
 const isEditMode = computed(() => Boolean(employeeId.value))
+const canManageEmployees = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['employees_manage_current']))
+const canReadAudit = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['audit_read_current']))
 
 const positions = ref<Array<{ label: string; value: string }>>([])
 const specialties = ref<Array<{ label: string; value: string }>>([])
@@ -63,9 +69,9 @@ const submitError = ref('')
 
 onMounted(async () => {
   const [loadedPositions, loadedSpecialties, loadedQualificationCategories] = await Promise.all([
-    referenceApi.listPositions(),
-    referenceApi.listSpecialties(),
-    referenceApi.listQualificationCategories(),
+    organizationReferenceApi.listPositions(),
+    organizationReferenceApi.listSpecialties(),
+    organizationReferenceApi.listQualificationCategories(),
   ])
 
   positions.value = loadedPositions.map((item) => ({
@@ -93,7 +99,7 @@ onMounted(async () => {
       employeesState.loadEmployee(employeeId.value),
       employeesState.loadAttestations(employeeId.value),
       employeesState.loadTrainings(employeeId.value),
-      audit.loadAuditLogs('employee', employeeId.value),
+      canReadAudit.value ? audit.loadAuditLogs('employee', employeeId.value) : Promise.resolve(),
     ])
 
     if (employeesState.employee.value) {
@@ -281,7 +287,9 @@ const getQualificationCategoryLabel = (code: string) => qualificationCategoryLab
       <p v-if="submitError" class="error">{{ submitError }}</p>
 
       <div class="actions">
-        <button class="button" type="submit">{{ isEditMode ? 'Сохранить изменения' : 'Сохранить' }}</button>
+        <button v-if="canManageEmployees" class="button" type="submit">
+          {{ isEditMode ? 'Сохранить изменения' : 'Сохранить' }}
+        </button>
       </div>
     </form>
 
@@ -322,7 +330,7 @@ const getQualificationCategoryLabel = (code: string) => qualificationCategoryLab
           <input v-model="attestationForm.documentName" />
         </label>
         <div class="actions">
-          <button class="button" type="submit">Добавить аттестацию</button>
+          <button v-if="canManageEmployees" class="button" type="submit">Добавить аттестацию</button>
         </div>
       </form>
 
@@ -330,7 +338,12 @@ const getQualificationCategoryLabel = (code: string) => qualificationCategoryLab
         <article v-for="item in employeesState.attestations.value" :key="item.id" class="record-card">
           <div class="record-card__top">
             <strong>{{ getQualificationCategoryLabel(item.categoryCode) }}</strong>
-            <button class="button button--danger" type="button" @click="handleDeleteAttestation(item.id)">
+            <button
+              v-if="canManageEmployees"
+              class="button button--danger"
+              type="button"
+              @click="handleDeleteAttestation(item.id)"
+            >
               Удалить
             </button>
           </div>
@@ -366,7 +379,7 @@ const getQualificationCategoryLabel = (code: string) => qualificationCategoryLab
           <input v-model="trainingForm.nextTrainingAt" type="date" />
         </label>
         <div class="actions">
-          <button class="button" type="submit">Добавить ПК</button>
+          <button v-if="canManageEmployees" class="button" type="submit">Добавить ПК</button>
         </div>
       </form>
 
@@ -374,7 +387,12 @@ const getQualificationCategoryLabel = (code: string) => qualificationCategoryLab
         <article v-for="item in employeesState.trainings.value" :key="item.id" class="record-card">
           <div class="record-card__top">
             <strong>{{ item.programName }}</strong>
-            <button class="button button--danger" type="button" @click="handleDeleteTraining(item.id)">
+            <button
+              v-if="canManageEmployees"
+              class="button button--danger"
+              type="button"
+              @click="handleDeleteTraining(item.id)"
+            >
               Удалить
             </button>
           </div>
@@ -385,7 +403,7 @@ const getQualificationCategoryLabel = (code: string) => qualificationCategoryLab
       <p v-else>Записи о повышении квалификации пока не добавлены.</p>
     </section>
 
-    <section v-if="isEditMode && employeeId" class="form-card">
+    <section v-if="isEditMode && employeeId && canReadAudit" class="form-card">
       <h2>Аудит сотрудника</h2>
       <div v-if="audit.auditLogs.value.length" class="record-list">
         <article v-for="log in audit.auditLogs.value" :key="log.id" class="record-card">

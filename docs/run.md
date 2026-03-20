@@ -120,7 +120,7 @@ pnpm db:migrate:prod
 ### 4.4. Запустить backend
 
 ```bash
-DB_HOST=localhost DB_PORT=5432 DB_USER=postgres DB_NAME=edulens DB_PASS=postgres DB_POOL_SIZE=20 API_HOST=0.0.0.0 API_PORT=3000 JWT_SECRET=change-me pnpm --filter @edulens/api start -- --env .env
+DB_HOST=localhost DB_PORT=5432 DB_USER=postgres DB_NAME=edulens DB_PASS=postgres DB_POOL_SIZE=20 API_HOST=0.0.0.0 API_PORT=3000 SESSION_COOKIE_NAME=edulens_session SESSION_TTL_HOURS=12 SESSION_COOKIE_SECURE=false pnpm --filter @edulens/api start -- --env .env
 ```
 
 Для production нужно заменить:
@@ -130,7 +130,9 @@ DB_HOST=localhost DB_PORT=5432 DB_USER=postgres DB_NAME=edulens DB_PASS=postgres
 - `DB_USER`
 - `DB_NAME`
 - `DB_PASS`
-- `JWT_SECRET`
+- `SESSION_COOKIE_NAME`
+- `SESSION_TTL_HOURS`
+- `SESSION_COOKIE_SECURE`
 - при необходимости `DB_POOL_SIZE`
 
 ### 4.5. Seed для production

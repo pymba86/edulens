@@ -21,55 +21,55 @@ import type {
 
 import { httpClient } from './http'
 
-export const createReferenceApi = () => {
-  const listOrganizationTypes = () => httpClient.get<OrganizationTypeReferenceDto[]>('/references/organization-types')
+export const createReferenceApi = (basePath: string) => {
+  const listOrganizationTypes = () => httpClient.get<OrganizationTypeReferenceDto[]>(`${basePath}/organization-types`)
   const createOrganizationType = (payload: CreateOrganizationTypeDto) =>
-    httpClient.post<OrganizationTypeReferenceDto>('/references/organization-types', payload)
+    httpClient.post<OrganizationTypeReferenceDto>(`${basePath}/organization-types`, payload)
   const updateOrganizationType = (id: string, payload: UpdateOrganizationTypeDto) =>
-    httpClient.patch<OrganizationTypeReferenceDto>(`/references/organization-types/${id}`, payload)
+    httpClient.patch<OrganizationTypeReferenceDto>(`${basePath}/organization-types/${id}`, payload)
   const deleteOrganizationType = (id: string) =>
-    httpClient.delete<{ id: string }>(`/references/organization-types/${id}`)
+    httpClient.delete<{ id: string }>(`${basePath}/organization-types/${id}`)
 
-  const listPositions = () => httpClient.get<PositionReferenceDto[]>('/references/positions')
+  const listPositions = () => httpClient.get<PositionReferenceDto[]>(`${basePath}/positions`)
   const createPosition = (payload: CreatePositionDto) =>
-    httpClient.post<PositionReferenceDto>('/references/positions', payload)
+    httpClient.post<PositionReferenceDto>(`${basePath}/positions`, payload)
   const updatePosition = (id: string, payload: UpdatePositionDto) =>
-    httpClient.patch<PositionReferenceDto>(`/references/positions/${id}`, payload)
+    httpClient.patch<PositionReferenceDto>(`${basePath}/positions/${id}`, payload)
   const deletePosition = (id: string) =>
-    httpClient.delete<{ id: string }>(`/references/positions/${id}`)
+    httpClient.delete<{ id: string }>(`${basePath}/positions/${id}`)
 
-  const listSpecialties = () => httpClient.get<SpecialtyReferenceDto[]>('/references/specialties')
+  const listSpecialties = () => httpClient.get<SpecialtyReferenceDto[]>(`${basePath}/specialties`)
   const createSpecialty = (payload: CreateSpecialtyDto) =>
-    httpClient.post<SpecialtyReferenceDto>('/references/specialties', payload)
+    httpClient.post<SpecialtyReferenceDto>(`${basePath}/specialties`, payload)
   const updateSpecialty = (id: string, payload: UpdateSpecialtyDto) =>
-    httpClient.patch<SpecialtyReferenceDto>(`/references/specialties/${id}`, payload)
+    httpClient.patch<SpecialtyReferenceDto>(`${basePath}/specialties/${id}`, payload)
   const deleteSpecialty = (id: string) =>
-    httpClient.delete<{ id: string }>(`/references/specialties/${id}`)
+    httpClient.delete<{ id: string }>(`${basePath}/specialties/${id}`)
 
   const listQualificationCategories = () =>
-    httpClient.get<QualificationCategoryReferenceDto[]>('/references/qualification-categories')
+    httpClient.get<QualificationCategoryReferenceDto[]>(`${basePath}/qualification-categories`)
   const createQualificationCategory = (payload: CreateQualificationCategoryDto) =>
-    httpClient.post<QualificationCategoryReferenceDto>('/references/qualification-categories', payload)
+    httpClient.post<QualificationCategoryReferenceDto>(`${basePath}/qualification-categories`, payload)
   const updateQualificationCategory = (id: string, payload: UpdateQualificationCategoryDto) =>
-    httpClient.patch<QualificationCategoryReferenceDto>(`/references/qualification-categories/${id}`, payload)
+    httpClient.patch<QualificationCategoryReferenceDto>(`${basePath}/qualification-categories/${id}`, payload)
   const deleteQualificationCategory = (id: string) =>
-    httpClient.delete<{ id: string }>(`/references/qualification-categories/${id}`)
+    httpClient.delete<{ id: string }>(`${basePath}/qualification-categories/${id}`)
 
-  const listEducationTypes = () => httpClient.get<EducationTypeReferenceDto[]>('/references/education-types')
+  const listEducationTypes = () => httpClient.get<EducationTypeReferenceDto[]>(`${basePath}/education-types`)
   const createEducationType = (payload: CreateEducationTypeDto) =>
-    httpClient.post<EducationTypeReferenceDto>('/references/education-types', payload)
+    httpClient.post<EducationTypeReferenceDto>(`${basePath}/education-types`, payload)
   const updateEducationType = (id: string, payload: UpdateEducationTypeDto) =>
-    httpClient.patch<EducationTypeReferenceDto>(`/references/education-types/${id}`, payload)
+    httpClient.patch<EducationTypeReferenceDto>(`${basePath}/education-types/${id}`, payload)
   const deleteEducationType = (id: string) =>
-    httpClient.delete<{ id: string }>(`/references/education-types/${id}`)
+    httpClient.delete<{ id: string }>(`${basePath}/education-types/${id}`)
 
-  const listRiskRules = () => httpClient.get<RiskRuleReferenceDto[]>('/references/risk-rules')
+  const listRiskRules = () => httpClient.get<RiskRuleReferenceDto[]>(`${basePath}/risk-rules`)
   const createRiskRule = (payload: CreateRiskRuleDto) =>
-    httpClient.post<RiskRuleReferenceDto>('/references/risk-rules', payload)
+    httpClient.post<RiskRuleReferenceDto>(`${basePath}/risk-rules`, payload)
   const updateRiskRule = (id: string, payload: UpdateRiskRuleDto) =>
-    httpClient.patch<RiskRuleReferenceDto>(`/references/risk-rules/${id}`, payload)
+    httpClient.patch<RiskRuleReferenceDto>(`${basePath}/risk-rules/${id}`, payload)
   const deleteRiskRule = (id: string) =>
-    httpClient.delete<{ id: string }>(`/references/risk-rules/${id}`)
+    httpClient.delete<{ id: string }>(`${basePath}/risk-rules/${id}`)
 
   return {
     listOrganizationTypes,
@@ -99,4 +99,6 @@ export const createReferenceApi = () => {
   }
 }
 
-export const referenceApi = createReferenceApi()
+export const globalReferenceApi = createReferenceApi('/references')
+export const organizationReferenceApi = createReferenceApi('/org/references')
+export const referenceApi = globalReferenceApi

@@ -2,8 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import type { RoleCode } from '@edulens/shared'
-
 import { useAuth } from '@/composables/useAuth'
 
 const router = useRouter()
@@ -12,21 +10,9 @@ const currentUser = computed(() => auth.currentUser.value)
 const selectedOrganizationId = ref('')
 const isSwitchingOrganization = ref(false)
 
-const roleLabels: Record<RoleCode, string> = {
-  admin: 'Администратор',
-  organization_operator: 'Оператор организации',
-  committee_specialist: 'Специалист комитета',
-}
-
-const roleLabel = computed(() => {
-  const roleCode = currentUser.value?.roleCode
-
-  return roleCode ? roleLabels[roleCode] : ''
-})
-
 const availableOrganizations = computed(() => currentUser.value?.organizations ?? [])
 const activeOrganizationId = computed(
-  () => currentUser.value?.organizationId ?? availableOrganizations.value[0]?.id ?? '',
+  () => currentUser.value?.activeOrganizationId ?? '',
 )
 const activeOrganization = computed(
   () => availableOrganizations.value.find((organization) => organization.id === activeOrganizationId.value) ?? null,
@@ -58,7 +44,7 @@ const handleOrganizationSwitch = async () => {
 
   try {
     const user = await auth.switchOrganization(selectedOrganizationId.value)
-    const organizationId = user.organizationId ?? user.organizations[0]?.id
+    const organizationId = user.activeOrganizationId
 
     if (organizationId) {
       await router.push({
@@ -76,42 +62,60 @@ const handleOrganizationSwitch = async () => {
 }
 
 const navItems = computed(() => {
-  const user = currentUser.value
-
-  if (!user) {
+  if (!currentUser.value || !activeOrganizationId.value) {
     return []
   }
 
-  const commonItems = [
-    { to: '/', label: 'Дашборд' },
-    { to: '/monitoring', label: 'Мониторинг' },
-    { to: '/reports', label: 'Отчеты' },
-  ]
+  return [
+    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, [
+      'organizations_read_current',
+      'organizations_manage_current',
+    ])
+      ? { to: `/organizations/${activeOrganizationId.value}`, label: 'Моя организация' }
+      : null,
+    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, [
+      'employees_read_current',
+      'employees_manage_current',
+    ])
+      ? { to: `/organizations/${activeOrganizationId.value}/employees`, label: 'Сотрудники' }
+      : null,
+    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, ['monitoring_read_current'])
+      ? { to: '/monitoring', label: 'Мониторинг' }
+      : null,
+    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, ['reports_read_current'])
+      ? { to: '/reports', label: 'Отчеты' }
+      : null,
+    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, [
+      'reporting_periods_read_current',
+      'reporting_periods_submit_current',
+    ])
+      ? { to: '/periods', label: 'Периоды' }
+      : null,
+  ].filter((item): item is { to: string; label: string } => Boolean(item))
+})
 
-  if (user.roleCode === 'organization_operator') {
-    return activeOrganizationId.value
-      ? [
-          { to: `/organizations/${activeOrganizationId.value}`, label: 'Моя организация' },
-          ...commonItems,
-        ]
-      : commonItems
-  }
-
-  if (user.roleCode === 'admin') {
-    return [
-      ...commonItems,
-      { to: '/users', label: 'Пользователи' },
-      { to: '/references', label: 'Справочники' },
-      { to: '/organizations', label: 'Организации' },
-      { to: '/periods', label: 'Периоды' },
-    ]
+const allNavItems = computed(() => {
+  if (!currentUser.value) {
+    return []
   }
 
   return [
-    ...commonItems,
-    { to: '/organizations', label: 'Организации' },
-    { to: '/periods', label: 'Периоды' },
-  ]
+    auth.hasAllPermission('monitoring_read_all') ? { to: '/', label: 'Дашборд' } : null,
+    auth.hasAnyAllPermission(['reports_read_all', 'reports_export_all'])
+      ? { to: '/admin/reports', label: 'Отчеты района' }
+      : null,
+    auth.hasAnyAllPermission([
+      'reporting_periods_read_all',
+      'reporting_periods_manage_all',
+      'reporting_periods_review_all',
+    ]) ? { to: '/admin/periods', label: 'Периоды' } : null,
+    auth.hasAnyAllPermission(['organizations_read_all', 'organizations_manage_all'])
+      ? { to: '/admin/organizations', label: 'Организации' }
+      : null,
+    auth.hasAnyAllPermission(['users_read_all', 'users_manage_all']) ? { to: '/users', label: 'Пользователи' } : null,
+    auth.hasAnyAllPermission(['roles_read_all', 'roles_manage_all']) ? { to: '/roles', label: 'Роли' } : null,
+    auth.hasAnyAllPermission(['references_read_all', 'references_manage_all']) ? { to: '/references', label: 'Справочники' } : null,
+  ].filter((item): item is { to: string; label: string } => Boolean(item))
 })
 </script>
 
@@ -124,20 +128,28 @@ const navItems = computed(() => {
       </div>
 
       <nav class="nav" aria-label="Основная навигация">
-        <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav__link">
-          {{ item.label }}
-        </RouterLink>
+        <div v-if="navItems.length" class="nav__section">
+          <span class="nav__section-label">Организация</span>
+          <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav__link">
+            {{ item.label }}
+          </RouterLink>
+        </div>
+        <div v-if="allNavItems.length" class="nav__section">
+          <span class="nav__section-label">Администрирование</span>
+          <RouterLink v-for="item in allNavItems" :key="item.to" :to="item.to" class="nav__link">
+            {{ item.label }}
+          </RouterLink>
+        </div>
       </nav>
     </div>
 
     <div class="sidebar__footer">
       <div v-if="currentUser" class="user-block">
         <strong>{{ currentUser.fullName }}</strong>
-        <span>{{ roleLabel }}</span>
         <span v-if="activeOrganization">{{ activeOrganization.shortName ?? activeOrganization.name }}</span>
       </div>
       <label
-        v-if="currentUser?.roleCode === 'organization_operator' && availableOrganizations.length > 1"
+        v-if="auth.canSelectOrganizations.value && availableOrganizations.length > 0"
         class="organization-switcher"
       >
         <span>Активная организация</span>
@@ -146,6 +158,9 @@ const navItems = computed(() => {
           :disabled="isSwitchingOrganization"
           @change="handleOrganizationSwitch"
         >
+          <option value="" disabled>
+            Выберите организацию
+          </option>
           <option
             v-for="organization in availableOrganizations"
             :key="organization.id"
@@ -216,6 +231,20 @@ const navItems = computed(() => {
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
+}
+
+.nav__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nav__section-label {
+  padding: 0 4px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
 }
 
 .nav__link {

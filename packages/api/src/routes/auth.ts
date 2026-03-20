@@ -7,7 +7,8 @@ import type { AppBindings } from "../types/app.js";
 import { createAuthMiddleware } from "../middleware/auth.js";
 import { loginSchema, switchOrganizationSchema } from "../validators/auth.js";
 import { jsonError, jsonOk } from "../utils/response.js";
-import { getCurrentUser } from "../utils/auth.js";
+import { getAccessibleOrganizationIds, getCurrentUser } from "../utils/auth.js";
+import { clearSessionCookie, getSessionId, setSessionCookie } from "../utils/session.js";
 
 export const createAuthRoutes = (deps: AppDeps) => {
   const router = new Hono<AppBindings>();
@@ -17,6 +18,7 @@ export const createAuthRoutes = (deps: AppDeps) => {
 
   router.post("/login", zValidator("json", loginSchema), async (c) => {
     const payload = c.req.valid("json");
+    const currentSessionId = getSessionId(c, deps.authConfig);
     const authResult = await deps.libraries.auth.login(payload);
 
     if (!authResult) {
@@ -28,10 +30,28 @@ export const createAuthRoutes = (deps: AppDeps) => {
       );
     }
 
-    return jsonOk(c, authResult);
+    if (currentSessionId) {
+      await deps.libraries.auth.logout(currentSessionId);
+    }
+
+    setSessionCookie(c, deps.authConfig, authResult.sessionId);
+
+    return jsonOk(c, {
+      user: authResult.user,
+    });
   });
 
-  router.post("/logout", authMiddleware, (c) => jsonOk(c, { ok: true }));
+  router.post("/logout", async (c) => {
+    const sessionId = getSessionId(c, deps.authConfig);
+
+    if (sessionId) {
+      await deps.libraries.auth.logout(sessionId);
+    }
+
+    clearSessionCookie(c, deps.authConfig);
+
+    return jsonOk(c, { ok: true });
+  });
 
   router.post(
     "/switch-organization",
@@ -39,16 +59,18 @@ export const createAuthRoutes = (deps: AppDeps) => {
     zValidator("json", switchOrganizationSchema),
     async (c) => {
       const currentUser = getCurrentUser(c);
+      const sessionId = getSessionId(c, deps.authConfig);
 
-      if (!currentUser) {
+      if (!currentUser || !sessionId) {
         return jsonError(c, 401, "UNAUTHORIZED", "Authentication required");
       }
 
-      if (currentUser.roleCode !== "organization_operator") {
+      if (getAccessibleOrganizationIds(currentUser).length === 0) {
         return jsonError(c, 403, "FORBIDDEN", "Organization switch is unavailable");
       }
 
       const authResult = await deps.libraries.auth.switchOrganization(
+        sessionId,
         currentUser.id,
         c.req.valid("json").organizationId,
       );
@@ -57,7 +79,9 @@ export const createAuthRoutes = (deps: AppDeps) => {
         return jsonError(c, 403, "FORBIDDEN", "Organization is not assigned to user");
       }
 
-      return jsonOk(c, authResult);
+      return jsonOk(c, {
+        user: authResult,
+      });
     },
   );
 

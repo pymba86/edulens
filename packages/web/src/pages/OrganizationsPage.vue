@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useAuth } from '@/composables/useAuth'
 import { useOrganizations } from '@/composables/useOrganizations'
 
+const router = useRouter()
+const route = useRoute()
 const auth = useAuth()
-const organizationsState = useOrganizations()
-const isAdmin = computed(() => auth.currentUser.value?.roleCode === 'admin')
+const organizationsState = useOrganizations(route.name === 'admin-organizations' ? 'admin' : 'organization')
+const canManageOrganizations = computed(() => auth.hasAllPermission('organizations_manage_all'))
+const canSelectOrganizations = computed(() => auth.canSelectOrganizations.value)
+const isAdminOrganizationsPage = computed(() => route.name === 'admin-organizations')
+const canChooseOrganization = computed(() => !isAdminOrganizationsPage.value && canSelectOrganizations.value)
 const feedbackType = ref<'success' | 'error' | ''>('')
 const feedbackMessage = ref('')
+const selectingOrganizationId = ref('')
 
 const form = reactive({
   id: '',
@@ -43,7 +50,7 @@ const resetForm = () => {
 const loadPage = async () => {
   await organizationsState.loadOrganizations()
 
-  if (isAdmin.value) {
+  if (isAdminOrganizationsPage.value && canManageOrganizations.value) {
     await organizationsState.loadOrganizationTypes()
 
     if (!form.organizationTypeId) {
@@ -102,6 +109,26 @@ const handleEdit = async (organizationId: string) => {
   form.isActive = organizationsState.organization.value.isActive
 }
 
+const handleSelectOrganization = async (organizationId: string) => {
+  clearFeedback()
+  selectingOrganizationId.value = organizationId
+
+  try {
+    const user = await auth.switchOrganization(organizationId)
+    const activeOrganizationId = user.activeOrganizationId
+
+    if (!activeOrganizationId) {
+      throw new Error('Не удалось активировать организацию')
+    }
+
+    await router.push(`/organizations/${activeOrganizationId}`)
+  } catch (error) {
+    setFeedback('error', error instanceof Error ? error.message : 'Не удалось выбрать организацию')
+  } finally {
+    selectingOrganizationId.value = ''
+  }
+}
+
 onMounted(async () => {
   await loadPage()
 })
@@ -112,7 +139,7 @@ onMounted(async () => {
     <header class="page__header">
       <div>
         <h1>Организации</h1>
-        <p>Список образовательных организаций района</p>
+        <p>{{ isAdminOrganizationsPage ? 'Список образовательных организаций района' : 'Выберите организацию для продолжения работы' }}</p>
       </div>
     </header>
 
@@ -120,7 +147,7 @@ onMounted(async () => {
       {{ feedbackMessage }}
     </div>
 
-    <section v-if="isAdmin" class="panel">
+    <section v-if="isAdminOrganizationsPage && canManageOrganizations" class="panel">
       <h2>{{ form.id ? 'Редактирование организации' : 'Новая организация' }}</h2>
 
       <form class="form-grid" @submit.prevent="handleSubmit">
@@ -175,11 +202,20 @@ onMounted(async () => {
           <small>{{ organization.isActive ? 'Активна' : 'Неактивна' }}</small>
         </div>
         <div class="list__actions">
-          <RouterLink class="button" :to="`/organizations/${organization.id}`">
+          <button
+            v-if="canChooseOrganization"
+            class="button"
+            type="button"
+            :disabled="selectingOrganizationId === organization.id"
+            @click="handleSelectOrganization(organization.id)"
+          >
+            {{ selectingOrganizationId === organization.id ? 'Подключаем...' : 'Выбрать' }}
+          </button>
+          <RouterLink v-else-if="!isAdminOrganizationsPage" class="button" :to="`/organizations/${organization.id}`">
             Открыть
           </RouterLink>
           <button
-            v-if="isAdmin"
+            v-if="isAdminOrganizationsPage && canManageOrganizations"
             class="button button--secondary"
             type="button"
             @click="handleEdit(organization.id)"

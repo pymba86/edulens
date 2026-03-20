@@ -1,12 +1,11 @@
 import { createMiddleware } from "hono/factory";
-import { verify } from "hono/jwt";
 
 import type { CurrentUserDto } from "@edulens/shared";
 import type { AppDeps } from "../deps.js";
 
 import type { AppBindings } from "../types/app.js";
-import type { SessionPayload } from "../types/auth.js";
 
+import { clearSessionCookie, getSessionId, setSessionCookie } from "../utils/session.js";
 import { jsonError } from "../utils/response.js";
 
 export const createAuthMiddleware = (options: {
@@ -14,36 +13,34 @@ export const createAuthMiddleware = (options: {
   optional?: boolean;
 }) =>
   createMiddleware<AppBindings>(async (c, next) => {
-    const authorizationHeader = c.req.header("authorization");
-    const token = authorizationHeader?.startsWith("Bearer ")
-      ? authorizationHeader.slice(7)
-      : null;
+    const sessionId = getSessionId(c, options.deps.authConfig);
 
-    if (!token) {
+    if (!sessionId) {
       if (options.optional) {
         c.set("currentUser", null);
         return next();
       }
 
-      return jsonError(c, 401, "UNAUTHORIZED", "Missing bearer token");
+      return jsonError(c, 401, "UNAUTHORIZED", "Missing session cookie");
     }
 
-    try {
-      const payload = (await verify(
-        token,
-        options.deps.authConfig.jwtSecret,
-        "HS256",
-      )) as unknown as SessionPayload;
-      const currentUser: CurrentUserDto | null =
-        await options.deps.libraries.auth.getCurrentUserById(payload.sub);
+    const currentUser: CurrentUserDto | null =
+      await options.deps.libraries.auth.getCurrentUserBySessionId(sessionId, {
+        refresh: true,
+      });
 
-      if (!currentUser) {
-        return jsonError(c, 401, "UNAUTHORIZED", "User is not available");
+    if (!currentUser) {
+      clearSessionCookie(c, options.deps.authConfig);
+
+      if (options.optional) {
+        c.set("currentUser", null);
+        return next();
       }
 
-      c.set("currentUser", currentUser);
-      return next();
-    } catch (error) {
-      return jsonError(c, 401, "UNAUTHORIZED", "Invalid token", error);
+      return jsonError(c, 401, "UNAUTHORIZED", "Invalid session");
     }
+
+    setSessionCookie(c, options.deps.authConfig, sessionId);
+    c.set("currentUser", currentUser);
+    return next();
   });

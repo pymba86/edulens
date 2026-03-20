@@ -8,7 +8,6 @@ export interface UsersTable {
   email: string
   password_hash: string
   full_name: string
-  organization_id: string | null
   is_active: boolean
   created_at: Timestamp
   updated_at: Timestamp
@@ -18,16 +17,41 @@ export interface RolesTable {
   id: Generated<string>
   code: string
   name: string
+  description: string | null
+  is_system: boolean
+  role_type: string
+  created_at: Timestamp
+  updated_at: Timestamp
 }
 
-export interface UserRolesTable {
+export interface UserGlobalRolesTable {
   user_id: string
+  role_id: string
+}
+
+export interface RolePermissionsTable {
+  role_id: string
+  permission_code: string
+}
+
+export interface UserOrganizationRolesTable {
+  user_id: string
+  organization_id: string
   role_id: string
 }
 
 export interface UserOrganizationsTable {
   user_id: string
   organization_id: string
+}
+
+export interface AuthSessionsTable {
+  id: string
+  user_id: string
+  active_organization_id: string | null
+  current_user_json: JsonValue
+  expires_at: Timestamp
+  created_at: Timestamp
 }
 
 export interface OrganizationTypesTable {
@@ -203,8 +227,11 @@ export interface AuditLogsTable {
 export interface Database {
   users: UsersTable
   roles: RolesTable
-  user_roles: UserRolesTable
+  user_global_roles: UserGlobalRolesTable
+  role_permissions: RolePermissionsTable
+  user_organization_roles: UserOrganizationRolesTable
   user_organizations: UserOrganizationsTable
+  auth_sessions: AuthSessionsTable
   organization_types: OrganizationTypesTable
   organizations: OrganizationsTable
   positions: PositionsTable
@@ -229,8 +256,14 @@ export type DB = Kysely<Database>
 export type UserRow = Selectable<UsersTable>
 export type NewUserRow = Insertable<UsersTable>
 export type UserPatch = Updateable<UsersTable>
+export type UserGlobalRoleRow = Selectable<UserGlobalRolesTable>
+export type NewUserGlobalRoleRow = Insertable<UserGlobalRolesTable>
+export type UserOrganizationRoleRow = Selectable<UserOrganizationRolesTable>
+export type NewUserOrganizationRoleRow = Insertable<UserOrganizationRolesTable>
 export type UserOrganizationRow = Selectable<UserOrganizationsTable>
 export type NewUserOrganizationRow = Insertable<UserOrganizationsTable>
+export type AuthSessionRow = Selectable<AuthSessionsTable>
+export type NewAuthSessionRow = Insertable<AuthSessionsTable>
 
 export type OrganizationRow = Selectable<OrganizationsTable>
 export type NewOrganizationRow = Insertable<OrganizationsTable>

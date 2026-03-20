@@ -1,74 +1,127 @@
 import type { Context } from 'hono'
 
-import type { CurrentUserDto, RoleCode } from '@edulens/shared'
+import type {
+  AllPermissionCode,
+  CurrentUserDto,
+  OrganizationPermissionCode,
+} from '@edulens/shared'
 
 import { jsonError } from './response.js'
 
 export const getCurrentUser = (c: Context) => c.get('currentUser') as CurrentUserDto | null
 
-export const hasRole = (user: CurrentUserDto | null, allowedRoles: RoleCode[]) =>
-  Boolean(user && allowedRoles.includes(user.roleCode))
+export const hasAllPermission = (user: CurrentUserDto | null, permissionCode: AllPermissionCode) =>
+  Boolean(user && user.allPermissionCodes.includes(permissionCode))
 
-export const getAccessibleOrganizationIds = (user: CurrentUserDto | null) => {
-  if (!user || user.roleCode !== 'organization_operator') {
-    return []
-  }
+export const hasAnyAllPermission = (
+  user: CurrentUserDto | null,
+  permissionCodes: readonly AllPermissionCode[],
+) =>
+  permissionCodes.some((permissionCode) => hasAllPermission(user, permissionCode))
 
-  const organizationIds = user.organizations.map((organization) => organization.id)
+export const hasCurrentOrganizationPermission = (
+  user: CurrentUserDto | null,
+  organizationId: string,
+  permissionCode: OrganizationPermissionCode,
+) =>
+  Boolean(
+    user
+    && user.activeOrganizationId === organizationId
+    && user.activeOrganizationPermissionCodes.includes(permissionCode),
+  )
 
-  if (organizationIds.length > 0) {
-    return organizationIds
-  }
+export const hasAnyCurrentOrganizationPermission = (
+  user: CurrentUserDto | null,
+  permissionCodes: readonly OrganizationPermissionCode[],
+) =>
+  Boolean(user && permissionCodes.some((permissionCode) =>
+    user.activeOrganizationPermissionCodes.includes(permissionCode)))
 
-  return user.organizationId ? [user.organizationId] : []
-}
+export const getAccessibleOrganizationIds = (user: CurrentUserDto | null) =>
+  user?.organizations.map((organization) => organization.id) ?? []
 
-export const getActiveOrganizationId = (user: CurrentUserDto | null) => {
-  if (!user || user.roleCode !== 'organization_operator') {
-    return undefined
-  }
+export const getActiveOrganizationId = (user: CurrentUserDto | null) =>
+  user?.activeOrganizationId ?? undefined
 
-  return user.organizationId ?? getAccessibleOrganizationIds(user)[0]
-}
+export const hasCurrentOrganizationAccess = (
+  user: CurrentUserDto | null,
+  organizationId: string,
+  permissionCodes: readonly OrganizationPermissionCode[],
+) =>
+  permissionCodes.some((permissionCode) =>
+    hasCurrentOrganizationPermission(user, organizationId, permissionCode))
 
-export const requireRoles = (c: Context, allowedRoles: RoleCode[]) => {
+export const requireAllPermissions = (c: Context, permissionCodes: readonly AllPermissionCode[]) => {
   const user = getCurrentUser(c)
 
   if (!user) {
     return jsonError(c, 401, 'UNAUTHORIZED', 'Authentication required')
   }
 
-  if (!hasRole(user, allowedRoles)) {
+  if (!hasAnyAllPermission(user, permissionCodes)) {
     return jsonError(c, 403, 'FORBIDDEN', 'Access denied')
   }
 
   return null
 }
 
-export const canAccessOrganization = (
-  user: CurrentUserDto | null,
-  organizationId: string,
-) => {
-  if (!user) {
-    return false
-  }
-
-  if (hasRole(user, ['admin', 'committee_specialist'])) {
-    return true
-  }
-
-  return user.roleCode === 'organization_operator'
-    && getAccessibleOrganizationIds(user).includes(organizationId)
-}
-
-export const requireOrganizationAccess = (c: Context, organizationId: string) => {
+export const requireActiveOrganization = (c: Context) => {
   const user = getCurrentUser(c)
 
   if (!user) {
     return jsonError(c, 401, 'UNAUTHORIZED', 'Authentication required')
   }
 
-  if (!canAccessOrganization(user, organizationId)) {
+  const organizationId = getActiveOrganizationId(user)
+
+  if (!organizationId) {
+    return jsonError(c, 400, 'INVALID_REQUEST', 'Active organization is required')
+  }
+
+  return organizationId
+}
+
+export const requireCurrentOrganizationPermissions = (
+  c: Context,
+  permissionCodes: readonly OrganizationPermissionCode[],
+) => {
+  const organizationId = requireActiveOrganization(c)
+
+  if (organizationId instanceof Response) {
+    return organizationId
+  }
+
+  const accessError = requireCurrentOrganizationMatch(c, organizationId, permissionCodes)
+
+  if (accessError) {
+    return accessError
+  }
+
+  return organizationId
+}
+
+export const requireCurrentOrganizationMatch = (
+  c: Context,
+  organizationId: string,
+  permissionCodes: readonly OrganizationPermissionCode[],
+) => {
+  const activeOrganizationId = requireActiveOrganization(c)
+
+  if (activeOrganizationId instanceof Response) {
+    return activeOrganizationId
+  }
+
+  if (activeOrganizationId !== organizationId) {
+    return jsonError(c, 403, 'FORBIDDEN', 'Access denied')
+  }
+
+  const user = getCurrentUser(c)
+
+  if (!user) {
+    return jsonError(c, 401, 'UNAUTHORIZED', 'Authentication required')
+  }
+
+  if (!hasCurrentOrganizationAccess(user, organizationId, permissionCodes)) {
     return jsonError(c, 403, 'FORBIDDEN', 'Access denied')
   }
 

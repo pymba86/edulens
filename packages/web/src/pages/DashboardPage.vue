@@ -5,7 +5,7 @@ import MetricCard from '@/components/MetricCard.vue'
 import RiskBadge from '@/components/RiskBadge.vue'
 import { useMonitoring } from '@/composables/useMonitoring'
 
-const monitoring = useMonitoring()
+const monitoring = useMonitoring('admin')
 
 onMounted(async () => {
   await Promise.all([
@@ -111,4 +111,3 @@ onMounted(async () => {
   gap: 12px;
 }
 </style>
-

@@ -1,18 +1,12 @@
 import { ref } from 'vue'
 
-import type {
-  CreateUserAccountDto,
-  SelectOptionDto,
-  UpdateUserAccountDto,
-  UserAccountDto,
-} from '@edulens/shared'
+import type { CreateUserAccountDto, UpdateUserAccountDto, UserAccountDto } from '@edulens/shared'
 
 import { userApi } from '@/api/users'
 
 export const useUsers = () => {
   const users = ref<UserAccountDto[]>([])
   const user = ref<UserAccountDto | null>(null)
-  const roles = ref<SelectOptionDto[]>([])
   const isLoading = ref(false)
 
   const loadUsers = async () => {
@@ -36,10 +30,6 @@ export const useUsers = () => {
     }
   }
 
-  const loadRoles = async () => {
-    roles.value = await userApi.listRoles()
-  }
-
   const createUser = async (payload: CreateUserAccountDto) => {
     user.value = await userApi.create(payload)
     return user.value
@@ -53,11 +43,9 @@ export const useUsers = () => {
   return {
     users,
     user,
-    roles,
     isLoading,
     loadUsers,
     loadUser,
-    loadRoles,
     createUser,
     updateUser,
   }

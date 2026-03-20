@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import { referenceApi } from '@/api/references'
+import { organizationReferenceApi } from '@/api/references'
 import { useAudit } from '@/composables/useAudit'
 import { useAuth } from '@/composables/useAuth'
 import { useEmployees } from '@/composables/useEmployees'
@@ -15,13 +15,30 @@ import { getSubmissionStatusLabel } from '@/utils/labels'
 const route = useRoute()
 const organizationId = computed(() => route.params.id as string)
 const auth = useAuth()
-const organizationsState = useOrganizations()
+const organizationsState = useOrganizations('organization')
 const employeesState = useEmployees()
-const reportingPeriods = useReportingPeriods()
+const reportingPeriods = useReportingPeriods('organization')
 const staffing = useStaffing()
 const audit = useAudit()
 const selectedPeriodId = ref('')
 const positions = ref<Array<{ label: string; value: string }>>([])
+const canReadEmployees = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['employees_read_current', 'employees_manage_current']))
+const canManageEmployees = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['employees_manage_current']))
+const canReadStaffing = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['staffing_read_current', 'staffing_manage_current']))
+const canManageStaffing = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['staffing_manage_current']))
+const canReadAudit = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['audit_read_current']))
+const canReadReportingPeriods = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, [
+    'reporting_periods_read_current',
+    'reporting_periods_submit_current',
+  ]))
+const canSubmitForReview = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['reporting_periods_submit_current']))
 
 const staffingForm = reactive({
   organizationId: organizationId.value,
@@ -36,33 +53,51 @@ const staffingForm = reactive({
 const currentSubmission = computed(() => reportingPeriods.submissions.value[0] ?? null)
 
 const loadPeriodData = async () => {
-  if (!selectedPeriodId.value) {
+  if (!selectedPeriodId.value || !canReadReportingPeriods.value) {
     reportingPeriods.submissions.value = []
+  }
+
+  if (!selectedPeriodId.value || !canReadStaffing.value) {
     staffing.staffingUnits.value = []
+  }
+
+  if (!selectedPeriodId.value) {
     return
   }
 
   staffingForm.reportingPeriodId = selectedPeriodId.value
 
   await Promise.all([
-    reportingPeriods.loadSubmissions(selectedPeriodId.value, organizationId.value),
-    staffing.loadStaffing(organizationId.value, selectedPeriodId.value),
+    canReadReportingPeriods.value
+      ? reportingPeriods.loadSubmissions(selectedPeriodId.value, organizationId.value)
+      : Promise.resolve(),
+    canReadStaffing.value
+      ? staffing.loadStaffing(organizationId.value, selectedPeriodId.value)
+      : Promise.resolve(),
   ])
 }
 
 onMounted(async () => {
   await Promise.all([
     organizationsState.loadOrganization(organizationId.value),
-    employeesState.loadEmployeesByOrganization(organizationId.value),
-    reportingPeriods.loadPeriods(),
-    audit.loadAuditLogs('organization', organizationId.value),
-    referenceApi.listPositions().then((result) => {
-      positions.value = result.map((item) => ({
-        label: item.name,
-        value: item.id,
-      }))
-      staffingForm.positionId = result[0]?.id ?? ''
-    }),
+    canReadEmployees.value
+      ? employeesState.loadEmployeesByOrganization(organizationId.value)
+      : Promise.resolve(),
+    canReadReportingPeriods.value
+      ? reportingPeriods.loadPeriods()
+      : Promise.resolve(),
+    canReadAudit.value
+      ? audit.loadAuditLogs('organization', organizationId.value)
+      : Promise.resolve(),
+    canManageStaffing.value
+      ? organizationReferenceApi.listPositions().then((result) => {
+        positions.value = result.map((item) => ({
+          label: item.name,
+          value: item.id,
+        }))
+        staffingForm.positionId = result[0]?.id ?? ''
+      })
+      : Promise.resolve(),
   ])
 
   selectedPeriodId.value = reportingPeriods.periods.value[0]?.id ?? ''
@@ -134,7 +169,7 @@ const handleDeleteStaffing = async (id: string) => {
       </dl>
     </section>
 
-    <section class="panel">
+    <section v-if="canReadReportingPeriods" class="panel">
       <div class="panel__header">
         <h2>Отчетный период</h2>
         <select v-model="selectedPeriodId" class="select">
@@ -156,7 +191,7 @@ const handleDeleteStaffing = async (id: string) => {
       <p v-else>По выбранному периоду организация еще не отправляла данные.</p>
 
       <button
-        v-if="selectedPeriodId && auth.currentUser.value?.roleCode === 'organization_operator'"
+        v-if="selectedPeriodId && canSubmitForReview"
         class="button button--inline"
         type="button"
         @click="handleSubmitForReview"
@@ -165,10 +200,10 @@ const handleDeleteStaffing = async (id: string) => {
       </button>
     </section>
 
-    <section class="panel">
+    <section v-if="canReadEmployees" class="panel">
       <div class="panel__header">
         <h2>Сотрудники</h2>
-        <RouterLink class="button" :to="`/organizations/${organizationId}/employees/new`">
+        <RouterLink v-if="canManageEmployees" class="button" :to="`/organizations/${organizationId}/employees/new`">
           Добавить сотрудника
         </RouterLink>
       </div>
@@ -183,13 +218,13 @@ const handleDeleteStaffing = async (id: string) => {
       <p v-else>Сотрудники пока не добавлены.</p>
     </section>
 
-    <section class="panel">
+    <section v-if="canReadStaffing" class="panel">
       <div class="panel__header">
         <h2>Штатные единицы</h2>
         <span>{{ selectedPeriodId ? 'По выбранному периоду' : 'Период не выбран' }}</span>
       </div>
 
-      <form class="staffing-form" @submit.prevent="handleCreateStaffing">
+      <form v-if="canManageStaffing" class="staffing-form" @submit.prevent="handleCreateStaffing">
         <label class="field">
           <span>Должность</span>
           <select v-model="staffingForm.positionId" required>
@@ -223,7 +258,12 @@ const handleDeleteStaffing = async (id: string) => {
         <article v-for="unit in staffing.staffingUnits.value" :key="unit.id" class="employee-card">
           <div class="staffing-card__top">
             <strong>{{ unit.positionName }}</strong>
-            <button class="button button--danger" type="button" @click="handleDeleteStaffing(unit.id)">
+            <button
+              v-if="canManageStaffing"
+              class="button button--danger"
+              type="button"
+              @click="handleDeleteStaffing(unit.id)"
+            >
               Удалить
             </button>
           </div>
@@ -234,7 +274,7 @@ const handleDeleteStaffing = async (id: string) => {
       <p v-else>Штатные единицы по выбранному периоду пока не заполнены.</p>
     </section>
 
-    <section class="panel">
+    <section v-if="canReadAudit" class="panel">
       <h2>Аудит организации</h2>
       <div v-if="audit.auditLogs.value.length" class="employee-list">
         <article v-for="log in audit.auditLogs.value" :key="log.id" class="employee-card">

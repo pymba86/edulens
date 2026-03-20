@@ -1,13 +1,13 @@
 import { Hono, type Context } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 
-import type { AppBindings } from '../types/app.js'
+import type { AppBindings } from '../../types/app.js'
 
-import { AppDeps } from '../deps.js'
-import { UserAccountConflictError, UserAccountValidationError } from '../libraries/users.js'
-import { getCurrentUser, requireRoles } from '../utils/auth.js'
-import { jsonError, jsonOk } from '../utils/response.js'
-import { createUserSchema, updateUserSchema } from '../validators/users.js'
+import { AppDeps } from '../../deps.js'
+import { UserAccountConflictError, UserAccountValidationError } from '../../libraries/users.js'
+import { getCurrentUser, requireAllPermissions } from '../../utils/auth.js'
+import { jsonError, jsonOk } from '../../utils/response.js'
+import { createUserSchema, updateUserSchema } from '../../validators/users.js'
 
 const handleUserMutationError = (c: Context, error: unknown) => {
   if (error instanceof UserAccountConflictError) {
@@ -25,7 +25,7 @@ export const createUserRoutes = ({ libraries }: AppDeps) => {
   const router = new Hono<AppBindings>()
 
   router.get('/', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireAllPermissions(c, ['users_read_all', 'users_manage_all'])
 
     if (accessError) {
       return accessError
@@ -34,18 +34,8 @@ export const createUserRoutes = ({ libraries }: AppDeps) => {
     return jsonOk(c, await libraries.users.listUsers())
   })
 
-  router.get('/roles', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
-
-    if (accessError) {
-      return accessError
-    }
-
-    return jsonOk(c, await libraries.users.listRoles())
-  })
-
   router.get('/:id', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireAllPermissions(c, ['users_read_all', 'users_manage_all'])
 
     if (accessError) {
       return accessError
@@ -61,7 +51,7 @@ export const createUserRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.post('/', zValidator('json', createUserSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireAllPermissions(c, ['users_manage_all'])
 
     if (accessError) {
       return accessError
@@ -80,7 +70,7 @@ export const createUserRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.patch('/:id', zValidator('json', updateUserSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireAllPermissions(c, ['users_manage_all'])
 
     if (accessError) {
       return accessError

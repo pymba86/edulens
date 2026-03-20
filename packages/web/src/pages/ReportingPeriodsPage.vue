@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import type { SubmissionStatus } from '@edulens/shared'
 
+import { useAuth } from '@/composables/useAuth'
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { formatDate, formatDateTime, toDateInputValue } from '@/utils/dates'
 import { getSubmissionStatusLabel, submissionStatusLabels } from '@/utils/labels'
 
-const reportingPeriods = useReportingPeriods()
+const auth = useAuth()
+const route = useRoute()
+const isAdminPeriodsPage = computed(() => route.name === 'admin-periods')
+const reportingPeriods = useReportingPeriods(isAdminPeriodsPage.value ? 'admin' : 'organization')
 const selectedPeriodId = ref('')
+const canManagePeriods = computed(() => auth.hasAllPermission('reporting_periods_manage_all'))
+const canReviewSubmissions = computed(() => auth.hasAllPermission('reporting_periods_review_all'))
 
 const createForm = reactive({
   name: '',
@@ -70,11 +77,11 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
     <header class="page__header">
       <div>
         <h1>Отчетные периоды</h1>
-        <p>Создание периодов и проверка отправленных данных организаций</p>
+        <p>{{ isAdminPeriodsPage ? 'Создание периодов и проверка отправленных данных организаций' : 'Работа организации с отчетными периодами и отправками' }}</p>
       </div>
     </header>
 
-    <section class="panel">
+    <section v-if="isAdminPeriodsPage && canManagePeriods" class="panel">
       <h2>Новый период</h2>
       <form class="form-grid" @submit.prevent="handleCreatePeriod">
         <label class="field">
@@ -132,7 +139,7 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
         <span v-if="selectedPeriod">{{ selectedPeriod.name }}</span>
       </div>
 
-      <label class="field field--wide">
+      <label v-if="isAdminPeriodsPage && canReviewSubmissions" class="field field--wide">
         <span>Комментарий к проверке</span>
         <textarea v-model="reviewComment" rows="3" />
       </label>
@@ -148,7 +155,7 @@ const handleReview = async (organizationId: string, status: 'approved' | 'reject
             </small>
           </div>
 
-          <div class="submission-actions">
+          <div v-if="isAdminPeriodsPage && canReviewSubmissions" class="submission-actions">
             <button class="button" type="button" @click="handleReview(submission.organizationId, 'approved')">
               Утвердить
             </button>

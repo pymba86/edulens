@@ -2,12 +2,12 @@ import type { ReportExportFileDto, ReportExportRequestDto, SummaryReportDto } fr
 
 import { httpClient } from './http'
 
-export const createReportApi = () => {
+const createReportApi = (basePath: string) => {
   const getSummary = (reportingPeriodId?: string) =>
-    httpClient.get<SummaryReportDto>(`/reports/summary${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
+    httpClient.get<SummaryReportDto>(`${basePath}/summary${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
 
   const exportReport = (payload: ReportExportRequestDto) =>
-    httpClient.post<ReportExportFileDto>('/reports/export', payload)
+    httpClient.post<ReportExportFileDto>(`${basePath}/export`, payload)
 
   return {
     getSummary,
@@ -15,4 +15,5 @@ export const createReportApi = () => {
   }
 }
 
-export const reportApi = createReportApi()
+export const reportApi = createReportApi('/reports')
+export const organizationReportApi = createReportApi('/org/reports')

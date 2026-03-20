@@ -7,8 +7,8 @@ import RiskBadge from '@/components/RiskBadge.vue'
 import { useMonitoring } from '@/composables/useMonitoring'
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 
-const monitoring = useMonitoring()
-const reportingPeriods = useReportingPeriods()
+const monitoring = useMonitoring('organization')
+const reportingPeriods = useReportingPeriods('organization')
 const selectedPeriodId = ref('')
 
 const loadData = async () => {

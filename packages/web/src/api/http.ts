@@ -1,6 +1,5 @@
 import type { ApiResponse } from '@edulens/shared'
 
-const authTokenStorageKey = 'edulens.token'
 const defaultBaseUrl = import.meta.env.VITE_API_URL ?? '/api'
 
 const parseResponse = async <T>(response: Response) => {
@@ -15,19 +14,15 @@ const parseResponse = async <T>(response: Response) => {
 
 export const createHttpClient = (baseUrl = defaultBaseUrl) => {
   const request = async <T>(path: string, init?: RequestInit) => {
-    const token = localStorage.getItem(authTokenStorageKey)
     const headers = new Headers(init?.headers)
 
     if (!headers.has('content-type') && init?.body) {
       headers.set('content-type', 'application/json')
     }
 
-    if (token) {
-      headers.set('authorization', `Bearer ${token}`)
-    }
-
     const response = await fetch(`${baseUrl}${path}`, {
       ...init,
+      credentials: init?.credentials ?? 'include',
       headers,
     })
 
@@ -48,6 +43,11 @@ export const createHttpClient = (baseUrl = defaultBaseUrl) => {
     body: body ? JSON.stringify(body) : undefined,
   })
 
+  const put = <T>(path: string, body?: unknown) => request<T>(path, {
+    method: 'PUT',
+    body: body ? JSON.stringify(body) : undefined,
+  })
+
   const remove = <T>(path: string) => request<T>(path, {
     method: 'DELETE',
   })
@@ -56,9 +56,9 @@ export const createHttpClient = (baseUrl = defaultBaseUrl) => {
     get,
     post,
     patch,
+    put,
     delete: remove,
   }
 }
 
 export const httpClient = createHttpClient()
-export { authTokenStorageKey }

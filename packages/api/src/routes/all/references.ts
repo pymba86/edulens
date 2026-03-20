@@ -1,12 +1,15 @@
 import { Hono, type Context } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 
-import type { AppBindings } from '../types/app.js'
+import type { AppBindings } from '../../types/app.js'
 
-import { AppDeps } from '../deps.js'
-import { ReferenceConflictError, ReferenceInUseError } from '../libraries/references.js'
-import { getCurrentUser, requireRoles } from '../utils/auth.js'
-import { jsonError, jsonOk } from '../utils/response.js'
+import { AppDeps } from '../../deps.js'
+import { ReferenceConflictError, ReferenceInUseError } from '../../libraries/references.js'
+import {
+  getCurrentUser,
+  requireAllPermissions,
+} from '../../utils/auth.js'
+import { jsonError, jsonOk } from '../../utils/response.js'
 import {
   createEducationTypeSchema,
   createOrganizationTypeSchema,
@@ -20,7 +23,7 @@ import {
   updateQualificationCategorySchema,
   updateRiskRuleSchema,
   updateSpecialtySchema,
-} from '../validators/references.js'
+} from '../../validators/references.js'
 
 const handleReferenceMutationError = (c: Context, error: unknown) => {
   if (error instanceof ReferenceConflictError) {
@@ -36,13 +39,24 @@ const handleReferenceMutationError = (c: Context, error: unknown) => {
 
 export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   const router = new Hono<AppBindings>()
+  const requireReadAccess = (c: Context) =>
+    requireAllPermissions(c, ['references_read_all', 'references_manage_all'])
 
-  router.get('/organization-types', async (c) =>
-    jsonOk(c, await libraries.references.listOrganizationTypes()),
-  )
+  const requireManageAccess = (c: Context) =>
+    requireAllPermissions(c, ['references_manage_all'])
+
+  router.get('/organization-types', async (c) => {
+    const accessError = requireReadAccess(c)
+
+    if (accessError) {
+      return accessError
+    }
+
+    return jsonOk(c, await libraries.references.listOrganizationTypes())
+  })
 
   router.post('/organization-types', zValidator('json', createOrganizationTypeSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -61,7 +75,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.patch('/organization-types/:id', zValidator('json', updateOrganizationTypeSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -86,7 +100,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.delete('/organization-types/:id', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -109,12 +123,18 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
     }
   })
 
-  router.get('/positions', async (c) =>
-    jsonOk(c, await libraries.references.listPositions()),
-  )
+  router.get('/positions', async (c) => {
+    const accessError = requireReadAccess(c)
+
+    if (accessError) {
+      return accessError
+    }
+
+    return jsonOk(c, await libraries.references.listPositions())
+  })
 
   router.post('/positions', zValidator('json', createPositionSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -133,7 +153,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.patch('/positions/:id', zValidator('json', updatePositionSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -158,7 +178,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.delete('/positions/:id', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -181,12 +201,18 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
     }
   })
 
-  router.get('/specialties', async (c) =>
-    jsonOk(c, await libraries.references.listSpecialties()),
-  )
+  router.get('/specialties', async (c) => {
+    const accessError = requireReadAccess(c)
+
+    if (accessError) {
+      return accessError
+    }
+
+    return jsonOk(c, await libraries.references.listSpecialties())
+  })
 
   router.post('/specialties', zValidator('json', createSpecialtySchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -205,7 +231,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.patch('/specialties/:id', zValidator('json', updateSpecialtySchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -230,7 +256,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.delete('/specialties/:id', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -253,12 +279,18 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
     }
   })
 
-  router.get('/qualification-categories', async (c) =>
-    jsonOk(c, await libraries.references.listQualificationCategories()),
-  )
+  router.get('/qualification-categories', async (c) => {
+    const accessError = requireReadAccess(c)
+
+    if (accessError) {
+      return accessError
+    }
+
+    return jsonOk(c, await libraries.references.listQualificationCategories())
+  })
 
   router.post('/qualification-categories', zValidator('json', createQualificationCategorySchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -277,7 +309,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.patch('/qualification-categories/:id', zValidator('json', updateQualificationCategorySchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -302,7 +334,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.delete('/qualification-categories/:id', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -325,12 +357,18 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
     }
   })
 
-  router.get('/education-types', async (c) =>
-    jsonOk(c, await libraries.references.listEducationTypes()),
-  )
+  router.get('/education-types', async (c) => {
+    const accessError = requireReadAccess(c)
+
+    if (accessError) {
+      return accessError
+    }
+
+    return jsonOk(c, await libraries.references.listEducationTypes())
+  })
 
   router.post('/education-types', zValidator('json', createEducationTypeSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -349,7 +387,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.patch('/education-types/:id', zValidator('json', updateEducationTypeSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -374,7 +412,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.delete('/education-types/:id', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -397,12 +435,18 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
     }
   })
 
-  router.get('/risk-rules', async (c) =>
-    jsonOk(c, await libraries.references.listRiskRules()),
-  )
+  router.get('/risk-rules', async (c) => {
+    const accessError = requireReadAccess(c)
+
+    if (accessError) {
+      return accessError
+    }
+
+    return jsonOk(c, await libraries.references.listRiskRules())
+  })
 
   router.post('/risk-rules', zValidator('json', createRiskRuleSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -421,7 +465,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.patch('/risk-rules/:id', zValidator('json', updateRiskRuleSchema), async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError
@@ -446,7 +490,7 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   })
 
   router.delete('/risk-rules/:id', async (c) => {
-    const accessError = requireRoles(c, ['admin'])
+    const accessError = requireManageAccess(c)
 
     if (accessError) {
       return accessError

@@ -2,9 +2,12 @@ import { ref } from 'vue'
 
 import type { CreateOrganizationDto, OrganizationDetailsDto, OrganizationListItemDto, SelectOptionDto, UpdateOrganizationDto } from '@edulens/shared'
 
-import { organizationApi } from '@/api/organizations'
+import { organizationApi, organizationContextApi } from '@/api/organizations'
 
-export const useOrganizations = () => {
+type OrganizationScope = 'admin' | 'organization'
+
+export const useOrganizations = (scope: OrganizationScope) => {
+  const api = scope === 'admin' ? organizationApi : organizationContextApi
   const organizations = ref<OrganizationListItemDto[]>([])
   const organization = ref<OrganizationDetailsDto | null>(null)
   const organizationTypes = ref<SelectOptionDto[]>([])
@@ -14,7 +17,7 @@ export const useOrganizations = () => {
     isLoading.value = true
 
     try {
-      organizations.value = await organizationApi.list()
+      organizations.value = await api.list()
     } finally {
       isLoading.value = false
     }
@@ -24,23 +27,23 @@ export const useOrganizations = () => {
     isLoading.value = true
 
     try {
-      organization.value = await organizationApi.getById(id)
+      organization.value = await api.getById(id)
     } finally {
       isLoading.value = false
     }
   }
 
   const loadOrganizationTypes = async () => {
-    organizationTypes.value = await organizationApi.listTypes()
+    organizationTypes.value = await api.listTypes()
   }
 
   const createOrganization = async (payload: CreateOrganizationDto) => {
-    organization.value = await organizationApi.create(payload)
+    organization.value = await api.create(payload)
     return organization.value
   }
 
   const updateOrganization = async (id: string, payload: UpdateOrganizationDto) => {
-    organization.value = await organizationApi.update(id, payload)
+    organization.value = await api.update(id, payload)
     return organization.value
   }
 
@@ -56,4 +59,3 @@ export const useOrganizations = () => {
     updateOrganization,
   }
 }
-

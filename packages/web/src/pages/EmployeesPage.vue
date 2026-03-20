@@ -2,11 +2,15 @@
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { useAuth } from '@/composables/useAuth'
 import { useEmployees } from '@/composables/useEmployees'
 
 const route = useRoute()
+const auth = useAuth()
 const organizationId = computed(() => route.params.organizationId as string)
 const employeesState = useEmployees()
+const canManageEmployees = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['employees_manage_current']))
 
 onMounted(async () => {
   await employeesState.loadEmployeesByOrganization(organizationId.value)
@@ -20,7 +24,7 @@ onMounted(async () => {
         <h1>Сотрудники организации</h1>
         <p>Полный список кадровых карточек организации</p>
       </div>
-      <RouterLink class="button" :to="`/organizations/${organizationId}/employees/new`">
+      <RouterLink v-if="canManageEmployees" class="button" :to="`/organizations/${organizationId}/employees/new`">
         Новый сотрудник
       </RouterLink>
     </header>

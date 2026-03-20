@@ -70,7 +70,9 @@ Backend env now uses separate database variables:
 - `DB_POOL_SIZE`
 - `API_HOST`
 - `API_PORT`
-- `JWT_SECRET`
+- `SESSION_COOKIE_NAME`
+- `SESSION_TTL_HOURS`
+- `SESSION_COOKIE_SECURE`
 
 ## Demo credentials
 

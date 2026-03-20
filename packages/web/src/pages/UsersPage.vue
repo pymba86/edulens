@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive } from 'vue'
 
-import type { RoleCode, UserAccountDto } from '@edulens/shared'
+import type { UserAccountDto } from '@edulens/shared'
 
+import { useAuth } from '@/composables/useAuth'
 import { useOrganizations } from '@/composables/useOrganizations'
+import { useRbac } from '@/composables/useRbac'
 import { useUsers } from '@/composables/useUsers'
 
+const auth = useAuth()
 const usersState = useUsers()
-const organizationsState = useOrganizations()
+const organizationsState = useOrganizations('admin')
+const rbacState = useRbac()
+const canManageUsers = computed(() => auth.hasAllPermission('users_manage_all'))
 
 const feedback = reactive<{
   type: 'success' | 'error' | ''
@@ -17,32 +22,54 @@ const feedback = reactive<{
   message: '',
 })
 
+let assignmentCounter = 0
+
+const createEmptyAssignment = (payload: { organizationId?: string; roleId?: string } = {}) => ({
+  key: `assignment-${assignmentCounter += 1}`,
+  organizationId: payload.organizationId ?? '',
+  roleId: payload.roleId ?? '',
+})
+
 const form = reactive({
   id: '',
   fullName: '',
   email: '',
   password: '',
-  roleCode: 'organization_operator' as RoleCode,
-  isActive: true,
-  organizationId: '',
+  globalRoleIds: [] as string[],
   organizationIds: [] as string[],
+  organizationRoleAssignments: [] as Array<{
+    key: string
+    organizationId: string
+    roleId: string
+  }>,
+  isActive: true,
 })
 
 const isEditing = computed(() => Boolean(form.id))
-const isOperator = computed(() => form.roleCode === 'organization_operator')
-const assignedOrganizations = computed(() =>
-  organizationsState.organizations.value.filter((organization) => form.organizationIds.includes(organization.id)),
+const globalRoles = computed(() => rbacState.roles.value.filter((role) => role.roleType === 'global'))
+const organizationRoles = computed(() => rbacState.roles.value.filter((role) => role.roleType === 'organization'))
+
+const selectedPermissionCodes = computed(() => {
+  const selectedRoleIds = new Set([
+    ...form.globalRoleIds,
+    ...form.organizationRoleAssignments.map((assignment) => assignment.roleId).filter(Boolean),
+  ])
+
+  return [...new Set(
+    rbacState.roles.value
+      .filter((role) => selectedRoleIds.has(role.id))
+      .flatMap((role) => role.permissionCodes),
+  )]
+})
+
+const normalizedOrganizationRoleAssignments = computed(() =>
+  form.organizationRoleAssignments
+    .filter((assignment) => assignment.organizationId && assignment.roleId)
+    .map((assignment) => ({
+      organizationId: assignment.organizationId,
+      roleId: assignment.roleId,
+    })),
 )
-
-const getDefaultRoleCode = (): RoleCode => {
-  const preferredRole = usersState.roles.value.find((role) => role.value === 'organization_operator')
-
-  if (preferredRole) {
-    return preferredRole.value as RoleCode
-  }
-
-  return (usersState.roles.value[0]?.value as RoleCode | undefined) ?? 'organization_operator'
-}
 
 const clearFeedback = () => {
   feedback.type = ''
@@ -54,32 +81,15 @@ const setFeedback = (type: 'success' | 'error', message: string) => {
   feedback.message = message
 }
 
-const syncActiveOrganization = () => {
-  if (!isOperator.value) {
-    form.organizationId = ''
-    form.organizationIds = []
-    return
-  }
-
-  if (form.organizationIds.length === 0) {
-    form.organizationId = ''
-    return
-  }
-
-  if (!form.organizationIds.includes(form.organizationId)) {
-    form.organizationId = form.organizationIds[0] ?? ''
-  }
-}
-
 const resetForm = () => {
   form.id = ''
   form.fullName = ''
   form.email = ''
   form.password = ''
-  form.roleCode = getDefaultRoleCode()
-  form.isActive = true
-  form.organizationId = ''
+  form.globalRoleIds = []
   form.organizationIds = []
+  form.organizationRoleAssignments = []
+  form.isActive = true
 }
 
 const applyUserToForm = (user: UserAccountDto) => {
@@ -87,19 +97,21 @@ const applyUserToForm = (user: UserAccountDto) => {
   form.fullName = user.fullName
   form.email = user.email
   form.password = ''
-  form.roleCode = user.roleCode
-  form.isActive = user.isActive
-  form.organizationId = user.organizationId ?? ''
+  form.globalRoleIds = user.globalRoles.map((role) => role.id)
   form.organizationIds = user.organizations.map((organization) => organization.id)
-  syncActiveOrganization()
+  form.organizationRoleAssignments = user.organizationRoleAssignments.map((assignment) => createEmptyAssignment({
+    organizationId: assignment.organization.id,
+    roleId: assignment.role.id,
+  }))
+  form.isActive = user.isActive
 }
 
-const handleRoleChange = () => {
-  syncActiveOrganization()
+const addOrganizationRoleAssignment = () => {
+  form.organizationRoleAssignments.push(createEmptyAssignment())
 }
 
-const handleOrganizationSelectionChange = () => {
-  syncActiveOrganization()
+const removeOrganizationRoleAssignment = (key: string) => {
+  form.organizationRoleAssignments = form.organizationRoleAssignments.filter((assignment) => assignment.key !== key)
 }
 
 const loadPage = async () => {
@@ -108,13 +120,9 @@ const loadPage = async () => {
   try {
     await Promise.all([
       usersState.loadUsers(),
-      usersState.loadRoles(),
+      rbacState.loadRoles(),
       organizationsState.loadOrganizations(),
     ])
-
-    if (!form.id) {
-      form.roleCode = getDefaultRoleCode()
-    }
   } catch (error) {
     setFeedback('error', error instanceof Error ? error.message : 'Не удалось загрузить пользователей')
   }
@@ -123,22 +131,30 @@ const loadPage = async () => {
 const buildPayload = () => ({
   email: form.email.trim(),
   fullName: form.fullName.trim(),
-  roleCode: form.roleCode,
+  globalRoleIds: [...form.globalRoleIds],
+  organizationIds: [...new Set([
+    ...form.organizationIds,
+    ...normalizedOrganizationRoleAssignments.value.map((assignment) => assignment.organizationId),
+  ])],
+  organizationRoleAssignments: [...normalizedOrganizationRoleAssignments.value],
   isActive: form.isActive,
-  organizationId: isOperator.value ? (form.organizationId || null) : null,
-  organizationIds: isOperator.value ? [...form.organizationIds] : [],
 })
 
 const handleSubmit = async () => {
   clearFeedback()
+
+  if (form.globalRoleIds.length === 0 && normalizedOrganizationRoleAssignments.value.length === 0) {
+    setFeedback('error', 'Нужно назначить хотя бы одну роль')
+    return
+  }
 
   if (!isEditing.value && !form.password.trim()) {
     setFeedback('error', 'Для нового пользователя нужно указать пароль')
     return
   }
 
-  if (isOperator.value && form.organizationIds.length === 0) {
-    setFeedback('error', 'Для оператора нужно выбрать хотя бы одну организацию')
+  if (form.organizationRoleAssignments.some((assignment) => !assignment.organizationId || !assignment.roleId)) {
+    setFeedback('error', 'Все строки организационных назначений должны быть заполнены полностью')
     return
   }
 
@@ -183,7 +199,6 @@ const handleEdit = async (userId: string) => {
 
 onMounted(async () => {
   await loadPage()
-  syncActiveOrganization()
 })
 </script>
 
@@ -192,7 +207,7 @@ onMounted(async () => {
     <header class="page__header">
       <div>
         <h1>Пользователи</h1>
-        <p>Управление учетными записями, ролями и привязкой операторов к организациям</p>
+        <p>Управление глобальными ролями и ролями на конкретных организациях</p>
       </div>
     </header>
 
@@ -200,11 +215,11 @@ onMounted(async () => {
       {{ feedback.message }}
     </div>
 
-    <section class="panel">
+    <section v-if="canManageUsers" class="panel">
       <div class="panel__header">
         <div>
           <h2>{{ isEditing ? 'Редактирование учетной записи' : 'Новая учетная запись' }}</h2>
-          <p>Для операторов можно назначить несколько организаций и выбрать активную по умолчанию.</p>
+          <p>Глобальные роли действуют на весь район. Организационные роли назначаются отдельно по каждой организации.</p>
         </div>
         <button v-if="isEditing" class="button button--secondary" type="button" @click="resetForm">
           Новая запись
@@ -220,15 +235,6 @@ onMounted(async () => {
         <label class="field">
           <span>Email</span>
           <input v-model="form.email" type="email" required />
-        </label>
-
-        <label class="field">
-          <span>Роль</span>
-          <select v-model="form.roleCode" required @change="handleRoleChange">
-            <option v-for="role in usersState.roles.value" :key="role.value" :value="role.value">
-              {{ role.label }}
-            </option>
-          </select>
         </label>
 
         <label class="field">
@@ -248,9 +254,31 @@ onMounted(async () => {
           </div>
         </label>
 
-        <div v-if="isOperator" class="field field--wide">
-          <span>Доступные организации</span>
-          <div class="selection-grid">
+        <div class="field field--wide">
+          <span>Глобальные роли</span>
+          <div v-if="globalRoles.length" class="selection-grid">
+            <label
+              v-for="role in globalRoles"
+              :key="role.id"
+              class="selection-card"
+            >
+              <input
+                v-model="form.globalRoleIds"
+                type="checkbox"
+                :value="role.id"
+              />
+              <div>
+                <strong>{{ role.name }}</strong>
+                <small>{{ role.code }} · {{ role.permissionCodes.length }} разрешений</small>
+              </div>
+            </label>
+          </div>
+          <p v-else class="empty-state">Глобальные роли пока не созданы.</p>
+        </div>
+
+        <div class="field field--wide">
+          <span>Привязанные организации</span>
+          <div v-if="organizationsState.organizations.value.length" class="selection-grid">
             <label
               v-for="organization in organizationsState.organizations.value"
               :key="organization.id"
@@ -260,24 +288,66 @@ onMounted(async () => {
                 v-model="form.organizationIds"
                 type="checkbox"
                 :value="organization.id"
-                @change="handleOrganizationSelectionChange"
               />
               <div>
                 <strong>{{ organization.shortName ?? organization.name }}</strong>
-                <small>{{ organization.typeName }} · {{ organization.locality ?? 'Без населенного пункта' }}</small>
+                <small>{{ organization.typeName }}</small>
               </div>
             </label>
           </div>
+          <p v-else class="empty-state">Организации пока не созданы.</p>
         </div>
 
-        <label v-if="isOperator && assignedOrganizations.length" class="field">
-          <span>Активная организация</span>
-          <select v-model="form.organizationId" required>
-            <option v-for="organization in assignedOrganizations" :key="organization.id" :value="organization.id">
-              {{ organization.shortName ?? organization.name }}
-            </option>
-          </select>
-        </label>
+        <div class="field field--wide">
+          <div class="field-row">
+            <span>Организационные назначения</span>
+            <button class="button button--secondary" type="button" @click="addOrganizationRoleAssignment">
+              Добавить назначение
+            </button>
+          </div>
+
+          <div v-if="form.organizationRoleAssignments.length" class="assignment-list">
+            <div
+              v-for="assignment in form.organizationRoleAssignments"
+              :key="assignment.key"
+              class="assignment-row"
+            >
+              <select v-model="assignment.organizationId">
+                <option value="">Выберите организацию</option>
+                <option
+                  v-for="organization in organizationsState.organizations.value"
+                  :key="organization.id"
+                  :value="organization.id"
+                >
+                  {{ organization.shortName ?? organization.name }}
+                </option>
+              </select>
+
+              <select v-model="assignment.roleId">
+                <option value="">Выберите роль</option>
+                <option v-for="role in organizationRoles" :key="role.id" :value="role.id">
+                  {{ role.name }}
+                </option>
+              </select>
+
+              <button
+                class="button button--ghost"
+                type="button"
+                @click="removeOrganizationRoleAssignment(assignment.key)"
+              >
+                Удалить
+              </button>
+            </div>
+          </div>
+          <p v-else class="empty-state">Организационные роли еще не назначены.</p>
+        </div>
+
+        <div v-if="selectedPermissionCodes.length" class="field field--wide">
+          <span>Итоговые разрешения</span>
+          <p class="permission-preview">
+            {{ selectedPermissionCodes.join(', ') }}
+          </p>
+        </div>
 
         <div class="actions field--wide">
           <button class="button" type="submit">
@@ -309,24 +379,31 @@ onMounted(async () => {
             </div>
             <p>{{ user.email }}</p>
             <div class="meta-list">
-              <span>Роль: {{ user.roleName }}</span>
               <span>
-                Организации:
-                {{ user.organizations.length
-                  ? user.organizations.map((organization) => organization.shortName ?? organization.name).join(', ')
+                Глобальные роли:
+                {{ user.globalRoles.length
+                  ? user.globalRoles.map((role) => role.name).join(', ')
                   : 'не назначены' }}
               </span>
               <span>
-                Активная:
-                {{
-                  user.organizations.find((organization) => organization.id === user.organizationId)?.shortName
-                    ?? user.organizations.find((organization) => organization.id === user.organizationId)?.name
-                    ?? 'не выбрана'
-                }}
+                Привязанные организации:
+                {{ user.organizations.length
+                  ? user.organizations
+                    .map((organization) => organization.shortName ?? organization.name)
+                    .join(', ')
+                  : 'не назначены' }}
+              </span>
+              <span>
+                Организационные роли:
+                {{ user.organizationRoleAssignments.length
+                  ? user.organizationRoleAssignments
+                    .map((assignment) => `${assignment.organization.shortName ?? assignment.organization.name}: ${assignment.role.name}`)
+                    .join(', ')
+                  : 'не назначены' }}
               </span>
             </div>
           </div>
-          <div class="list__actions">
+          <div v-if="canManageUsers" class="list__actions">
             <button class="button button--secondary" type="button" @click="handleEdit(user.id)">
               Изменить
             </button>
@@ -370,6 +447,7 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 16px;
   align-items: start;
+  margin-bottom: 16px;
 }
 
 .feedback {
@@ -394,11 +472,9 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
-  margin-top: 16px;
 }
 
-.field,
-.checkbox {
+.field {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -413,18 +489,24 @@ onMounted(async () => {
   padding: 12px 14px;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
-  background: #ffffff;
+}
+
+.field-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
 }
 
 .checkbox {
-  justify-content: end;
+  display: flex;
+  align-items: end;
 }
 
 .checkbox__control {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
 }
 
 .selection-grid {
@@ -436,15 +518,10 @@ onMounted(async () => {
 .selection-card {
   display: flex;
   gap: 12px;
-  align-items: start;
   padding: 14px;
   border: 1px solid #dbe4ee;
   border-radius: 14px;
   background: #f8fafc;
-}
-
-.selection-card strong {
-  display: block;
 }
 
 .selection-card small {
@@ -453,58 +530,86 @@ onMounted(async () => {
   color: #64748b;
 }
 
+.assignment-list {
+  display: grid;
+  gap: 12px;
+}
+
+.assignment-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.permission-preview {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: #475569;
+  word-break: break-word;
+}
+
 .actions,
-.list__actions {
+.list__actions,
+.meta-list {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  align-items: center;
+}
+
+.button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.button--secondary {
+  background: #475569;
+}
+
+.button--ghost {
+  background: #e2e8f0;
+  color: #0f172a;
 }
 
 .list {
   display: grid;
-  gap: 12px;
-  margin-top: 18px;
+  gap: 14px;
 }
 
 .list__item {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
-  padding: 18px 20px;
+  gap: 16px;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
   background: #f8fafc;
-  border: 1px solid #dbe4ee;
-  border-radius: 16px;
 }
 
 .list__content {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  gap: 8px;
 }
 
 .list__title {
   display: flex;
-  align-items: center;
   gap: 12px;
+  align-items: center;
   flex-wrap: wrap;
 }
 
-.meta-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #475569;
-  font-size: 0.95rem;
-}
-
 .status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
+  padding: 6px 10px;
   border-radius: 999px;
   font-size: 0.85rem;
-  font-weight: 600;
 }
 
 .status-pill--active {
@@ -518,36 +623,13 @@ onMounted(async () => {
 }
 
 .empty-state {
-  margin: 18px 0 0;
+  margin: 0;
   color: #64748b;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 0;
-  background: #0f172a;
-  color: #ffffff;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button--secondary {
-  background: #475569;
-}
-
-.button--ghost {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
 @media (max-width: 720px) {
-  .panel__header,
-  .list__item {
-    flex-direction: column;
+  .assignment-row {
+    grid-template-columns: 1fr;
   }
 }
 </style>

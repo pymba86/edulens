@@ -2,7 +2,7 @@ import { ref } from 'vue'
 
 import type { AuditLogDto } from '@edulens/shared'
 
-import { auditApi } from '@/api/audit'
+import { organizationAuditApi } from '@/api/audit'
 
 export const useAudit = () => {
   const auditLogs = ref<AuditLogDto[]>([])
@@ -12,7 +12,7 @@ export const useAudit = () => {
     isLoading.value = true
 
     try {
-      auditLogs.value = await auditApi.listByEntity(entityType, entityId)
+      auditLogs.value = await organizationAuditApi.listByEntity(entityType, entityId)
     } finally {
       isLoading.value = false
     }

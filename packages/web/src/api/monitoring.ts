@@ -2,17 +2,17 @@ import type { DashboardSummaryDto, DynamicsPointDto, MonitoringSummaryRowDto, Ri
 
 import { httpClient } from './http'
 
-export const createMonitoringApi = () => {
+const createMonitoringApi = (basePath: string) => {
   const getDashboard = (reportingPeriodId?: string) =>
-    httpClient.get<DashboardSummaryDto>(`/monitoring/dashboard${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
+    httpClient.get<DashboardSummaryDto>(`${basePath}/dashboard${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
 
   const getSummary = (reportingPeriodId?: string) =>
-    httpClient.get<MonitoringSummaryRowDto[]>(`/monitoring/summary${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
+    httpClient.get<MonitoringSummaryRowDto[]>(`${basePath}/summary${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
 
   const getRisks = (reportingPeriodId?: string) =>
-    httpClient.get<RiskEventDto[]>(`/monitoring/risks${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
+    httpClient.get<RiskEventDto[]>(`${basePath}/risks${reportingPeriodId ? `?reportingPeriodId=${reportingPeriodId}` : ''}`)
 
-  const getDynamics = () => httpClient.get<DynamicsPointDto[]>('/monitoring/dynamics')
+  const getDynamics = () => httpClient.get<DynamicsPointDto[]>(`${basePath}/dynamics`)
 
   return {
     getDashboard,
@@ -22,5 +22,5 @@ export const createMonitoringApi = () => {
   }
 }
 
-export const monitoringApi = createMonitoringApi()
-
+export const monitoringApi = createMonitoringApi('/monitoring')
+export const organizationMonitoringApi = createMonitoringApi('/org/monitoring')

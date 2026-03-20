@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import DataTable from '@/components/DataTable.vue'
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { useReports } from '@/composables/useReports'
 import { formatDateTime } from '@/utils/dates'
 
-const reports = useReports()
-const reportingPeriods = useReportingPeriods()
+const route = useRoute()
+const isAdminReportsPage = computed(() => route.name === 'admin-reports')
+const reports = useReports(isAdminReportsPage.value ? 'admin' : 'organization')
+const reportingPeriods = useReportingPeriods(isAdminReportsPage.value ? 'admin' : 'organization')
 const selectedPeriodId = ref('')
 
 onMounted(async () => {
@@ -54,7 +57,7 @@ watch(selectedPeriodId, async () => {
     <header class="page__header">
       <div>
         <h1>Отчеты</h1>
-        <p>Сводная выгрузка мониторинга по району</p>
+        <p>{{ isAdminReportsPage ? 'Сводная выгрузка мониторинга по району' : 'Сводный отчет по активной организации' }}</p>
       </div>
 
       <div class="actions">
