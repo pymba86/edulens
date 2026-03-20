@@ -11,6 +11,8 @@ import type {
   SpecialtyReferenceDto,
 } from '@edulens/shared'
 
+import ReferenceCard from '@/components/references/ReferenceCard.vue'
+import ReferenceSection from '@/components/references/ReferenceSection.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useReferences } from '@/composables/useReferences'
 import { getRiskLevelLabel, getRiskOperatorLabel, riskLevelLabels, riskOperatorLabels } from '@/utils/labels'
@@ -420,269 +422,239 @@ onMounted(async () => {
       Доступен только просмотр справочников.
     </p>
 
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Типы организаций</h2>
-          <p>Используются в карточках образовательных организаций</p>
-        </div>
-      </div>
-
-      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleOrganizationTypeSubmit">
-        <label class="field">
-          <span>Наименование</span>
-          <input v-model="organizationTypeForm.name" required placeholder="Школа" />
-        </label>
-        <div class="actions">
-          <button class="button" type="submit">{{ organizationTypeForm.id ? 'Сохранить' : 'Добавить' }}</button>
-          <button v-if="organizationTypeForm.id" class="button button--secondary" type="button" @click="resetOrganizationTypeForm">
-            Отмена
-          </button>
-        </div>
-      </form>
-
-      <div v-if="references.organizationTypes.value.length" class="reference-list">
-        <article v-for="item in references.organizationTypes.value" :key="item.id" class="reference-card">
-          <div>
-            <strong>{{ item.name }}</strong>
+    <ReferenceSection
+      title="Типы организаций"
+      description="Используются в карточках образовательных организаций"
+      empty-text="Типы организаций пока не добавлены."
+      :has-items="Boolean(references.organizationTypes.value.length)"
+    >
+      <template #form>
+        <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleOrganizationTypeSubmit">
+          <label class="field">
+            <span>Наименование</span>
+            <input v-model="organizationTypeForm.name" required placeholder="Школа" />
+          </label>
+          <div class="actions">
+            <button class="button" type="submit">{{ organizationTypeForm.id ? 'Сохранить' : 'Добавить' }}</button>
+            <button v-if="organizationTypeForm.id" class="button button--secondary" type="button" @click="resetOrganizationTypeForm">
+              Отмена
+            </button>
           </div>
-          <div v-if="canManageReferences" class="reference-actions">
-            <button class="button button--secondary" type="button" @click="startOrganizationTypeEdit(item)">Изменить</button>
-            <button class="button button--danger" type="button" @click="handleDeleteOrganizationType(item)">Удалить</button>
+        </form>
+      </template>
+
+      <ReferenceCard v-for="item in references.organizationTypes.value" :key="item.id">
+        <strong>{{ item.name }}</strong>
+        <template v-if="canManageReferences" #actions>
+          <button class="button button--secondary" type="button" @click="startOrganizationTypeEdit(item)">Изменить</button>
+          <button class="button button--danger" type="button" @click="handleDeleteOrganizationType(item)">Удалить</button>
+        </template>
+      </ReferenceCard>
+    </ReferenceSection>
+
+    <ReferenceSection
+      title="Должности"
+      description="Используются в карточках сотрудников и штатных единицах"
+      empty-text="Должности пока не добавлены."
+      :has-items="Boolean(references.positions.value.length)"
+    >
+      <template #form>
+        <form v-if="canManageReferences" class="form-grid" @submit.prevent="handlePositionSubmit">
+          <label class="field">
+            <span>Наименование</span>
+            <input v-model="positionForm.name" required placeholder="Учитель" />
+          </label>
+          <label class="checkbox">
+            <div class="checkbox__control">
+              <input v-model="positionForm.isPedagogical" type="checkbox" />
+              <span>Педагогическая должность</span>
+            </div>
+          </label>
+          <div class="actions">
+            <button class="button" type="submit">{{ positionForm.id ? 'Сохранить' : 'Добавить' }}</button>
+            <button v-if="positionForm.id" class="button button--secondary" type="button" @click="resetPositionForm">
+              Отмена
+            </button>
           </div>
-        </article>
-      </div>
-      <p v-else class="empty">Типы организаций пока не добавлены.</p>
-    </section>
+        </form>
+      </template>
 
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Должности</h2>
-          <p>Используются в карточках сотрудников и штатных единицах</p>
-        </div>
-      </div>
+      <ReferenceCard v-for="item in references.positions.value" :key="item.id">
+        <strong>{{ item.name }}</strong>
+        <small>{{ item.isPedagogical ? 'Педагогическая' : 'Непедагогическая' }}</small>
+        <template v-if="canManageReferences" #actions>
+          <button class="button button--secondary" type="button" @click="startPositionEdit(item)">Изменить</button>
+          <button class="button button--danger" type="button" @click="handleDeletePosition(item)">Удалить</button>
+        </template>
+      </ReferenceCard>
+    </ReferenceSection>
 
-      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handlePositionSubmit">
-        <label class="field">
-          <span>Наименование</span>
-          <input v-model="positionForm.name" required placeholder="Учитель" />
-        </label>
-        <label class="checkbox">
-          <div class="checkbox__control">
-            <input v-model="positionForm.isPedagogical" type="checkbox" />
-            <span>Педагогическая должность</span>
+    <ReferenceSection
+      title="Специальности"
+      description="Используются в кадровых карточках сотрудников"
+      empty-text="Специальности пока не добавлены."
+      :has-items="Boolean(references.specialties.value.length)"
+    >
+      <template #form>
+        <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleSpecialtySubmit">
+          <label class="field">
+            <span>Наименование</span>
+            <input v-model="specialtyForm.name" required placeholder="Математика" />
+          </label>
+          <div class="actions">
+            <button class="button" type="submit">{{ specialtyForm.id ? 'Сохранить' : 'Добавить' }}</button>
+            <button v-if="specialtyForm.id" class="button button--secondary" type="button" @click="resetSpecialtyForm">
+              Отмена
+            </button>
           </div>
-        </label>
-        <div class="actions">
-          <button class="button" type="submit">{{ positionForm.id ? 'Сохранить' : 'Добавить' }}</button>
-          <button v-if="positionForm.id" class="button button--secondary" type="button" @click="resetPositionForm">
-            Отмена
-          </button>
-        </div>
-      </form>
+        </form>
+      </template>
 
-      <div v-if="references.positions.value.length" class="reference-list">
-        <article v-for="item in references.positions.value" :key="item.id" class="reference-card">
-          <div>
-            <strong>{{ item.name }}</strong>
-            <small>{{ item.isPedagogical ? 'Педагогическая' : 'Непедагогическая' }}</small>
+      <ReferenceCard v-for="item in references.specialties.value" :key="item.id">
+        <strong>{{ item.name }}</strong>
+        <template v-if="canManageReferences" #actions>
+          <button class="button button--secondary" type="button" @click="startSpecialtyEdit(item)">Изменить</button>
+          <button class="button button--danger" type="button" @click="handleDeleteSpecialty(item)">Удалить</button>
+        </template>
+      </ReferenceCard>
+    </ReferenceSection>
+
+    <ReferenceSection
+      title="Квалификационные категории"
+      description="Используются в аттестациях сотрудников"
+      empty-text="Квалификационные категории пока не добавлены."
+      :has-items="Boolean(references.qualificationCategories.value.length)"
+    >
+      <template #form>
+        <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleQualificationCategorySubmit">
+          <label class="field">
+            <span>Наименование</span>
+            <input v-model="qualificationCategoryForm.name" required placeholder="Высшая категория" />
+          </label>
+          <div class="actions">
+            <button class="button" type="submit">{{ qualificationCategoryForm.id ? 'Сохранить' : 'Добавить' }}</button>
+            <button
+              v-if="qualificationCategoryForm.id"
+              class="button button--secondary"
+              type="button"
+              @click="resetQualificationCategoryForm"
+            >
+              Отмена
+            </button>
           </div>
-          <div v-if="canManageReferences" class="reference-actions">
-            <button class="button button--secondary" type="button" @click="startPositionEdit(item)">Изменить</button>
-            <button class="button button--danger" type="button" @click="handleDeletePosition(item)">Удалить</button>
+        </form>
+      </template>
+
+      <ReferenceCard v-for="item in references.qualificationCategories.value" :key="item.id">
+        <strong>{{ item.name }}</strong>
+        <template v-if="canManageReferences" #actions>
+          <button class="button button--secondary" type="button" @click="startQualificationCategoryEdit(item)">Изменить</button>
+          <button class="button button--danger" type="button" @click="handleDeleteQualificationCategory(item)">Удалить</button>
+        </template>
+      </ReferenceCard>
+    </ReferenceSection>
+
+    <ReferenceSection
+      title="Типы образования"
+      description="Используются в сведениях об образовании сотрудников"
+      empty-text="Типы образования пока не добавлены."
+      :has-items="Boolean(references.educationTypes.value.length)"
+    >
+      <template #form>
+        <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleEducationTypeSubmit">
+          <label class="field">
+            <span>Наименование</span>
+            <input v-model="educationTypeForm.name" required placeholder="Высшее образование" />
+          </label>
+          <div class="actions">
+            <button class="button" type="submit">{{ educationTypeForm.id ? 'Сохранить' : 'Добавить' }}</button>
+            <button v-if="educationTypeForm.id" class="button button--secondary" type="button" @click="resetEducationTypeForm">
+              Отмена
+            </button>
           </div>
-        </article>
-      </div>
-      <p v-else class="empty">Должности пока не добавлены.</p>
-    </section>
+        </form>
+      </template>
 
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Специальности</h2>
-          <p>Используются в кадровых карточках сотрудников</p>
-        </div>
-      </div>
+      <ReferenceCard v-for="item in references.educationTypes.value" :key="item.id">
+        <strong>{{ item.name }}</strong>
+        <template v-if="canManageReferences" #actions>
+          <button class="button button--secondary" type="button" @click="startEducationTypeEdit(item)">Изменить</button>
+          <button class="button button--danger" type="button" @click="handleDeleteEducationType(item)">Удалить</button>
+        </template>
+      </ReferenceCard>
+    </ReferenceSection>
 
-      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleSpecialtySubmit">
-        <label class="field">
-          <span>Наименование</span>
-          <input v-model="specialtyForm.name" required placeholder="Математика" />
-        </label>
-        <div class="actions">
-          <button class="button" type="submit">{{ specialtyForm.id ? 'Сохранить' : 'Добавить' }}</button>
-          <button v-if="specialtyForm.id" class="button button--secondary" type="button" @click="resetSpecialtyForm">
-            Отмена
-          </button>
-        </div>
-      </form>
-
-      <div v-if="references.specialties.value.length" class="reference-list">
-        <article v-for="item in references.specialties.value" :key="item.id" class="reference-card">
-          <div>
-            <strong>{{ item.name }}</strong>
+    <ReferenceSection
+      title="Правила расчета рисков"
+      description="Определяют, какие показатели и пороги формируют предупреждения на дашборде"
+      empty-text="Правила риска пока не добавлены."
+      :has-items="Boolean(references.riskRules.value.length)"
+    >
+      <template #form>
+        <form v-if="canManageReferences" class="form-grid form-grid--risk" @submit.prevent="handleRiskRuleSubmit">
+          <label class="field">
+            <span>Наименование</span>
+            <input v-model="riskRuleForm.name" required placeholder="Низкая укомплектованность" />
+          </label>
+          <label class="field">
+            <span>Метрика</span>
+            <select v-model="riskRuleForm.metricCode">
+              <option v-for="item in riskMetricOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Оператор</span>
+            <select v-model="riskRuleForm.operator">
+              <option v-for="item in riskOperatorOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Порог</span>
+            <input v-model.number="riskRuleForm.threshold" type="number" step="0.01" required />
+          </label>
+          <label class="field">
+            <span>Уровень</span>
+            <select v-model="riskRuleForm.severity">
+              <option value="warning">{{ riskLevelLabels.warning }}</option>
+              <option value="critical">{{ riskLevelLabels.critical }}</option>
+            </select>
+          </label>
+          <label class="field field--wide">
+            <span>Описание</span>
+            <textarea v-model="riskRuleForm.description" rows="3" placeholder="Пояснение для пользователя" />
+          </label>
+          <label class="checkbox">
+            <div class="checkbox__control">
+              <input v-model="riskRuleForm.isActive" type="checkbox" />
+              <span>Правило активно</span>
+            </div>
+          </label>
+          <div class="actions">
+            <button class="button" type="submit">{{ riskRuleForm.id ? 'Сохранить' : 'Добавить' }}</button>
+            <button v-if="riskRuleForm.id" class="button button--secondary" type="button" @click="resetRiskRuleForm">
+              Отмена
+            </button>
           </div>
-          <div v-if="canManageReferences" class="reference-actions">
-            <button class="button button--secondary" type="button" @click="startSpecialtyEdit(item)">Изменить</button>
-            <button class="button button--danger" type="button" @click="handleDeleteSpecialty(item)">Удалить</button>
-          </div>
-        </article>
-      </div>
-      <p v-else class="empty">Специальности пока не добавлены.</p>
-    </section>
+        </form>
+      </template>
 
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Квалификационные категории</h2>
-          <p>Используются в аттестациях сотрудников</p>
-        </div>
-      </div>
-
-      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleQualificationCategorySubmit">
-        <label class="field">
-          <span>Наименование</span>
-          <input v-model="qualificationCategoryForm.name" required placeholder="Высшая категория" />
-        </label>
-        <div class="actions">
-          <button class="button" type="submit">{{ qualificationCategoryForm.id ? 'Сохранить' : 'Добавить' }}</button>
-          <button
-            v-if="qualificationCategoryForm.id"
-            class="button button--secondary"
-            type="button"
-            @click="resetQualificationCategoryForm"
-          >
-            Отмена
-          </button>
-        </div>
-      </form>
-
-      <div v-if="references.qualificationCategories.value.length" class="reference-list">
-        <article v-for="item in references.qualificationCategories.value" :key="item.id" class="reference-card">
-          <div>
-            <strong>{{ item.name }}</strong>
-          </div>
-          <div v-if="canManageReferences" class="reference-actions">
-            <button class="button button--secondary" type="button" @click="startQualificationCategoryEdit(item)">Изменить</button>
-            <button class="button button--danger" type="button" @click="handleDeleteQualificationCategory(item)">Удалить</button>
-          </div>
-        </article>
-      </div>
-      <p v-else class="empty">Квалификационные категории пока не добавлены.</p>
-    </section>
-
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Типы образования</h2>
-          <p>Используются в сведениях об образовании сотрудников</p>
-        </div>
-      </div>
-
-      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleEducationTypeSubmit">
-        <label class="field">
-          <span>Наименование</span>
-          <input v-model="educationTypeForm.name" required placeholder="Высшее образование" />
-        </label>
-        <div class="actions">
-          <button class="button" type="submit">{{ educationTypeForm.id ? 'Сохранить' : 'Добавить' }}</button>
-          <button v-if="educationTypeForm.id" class="button button--secondary" type="button" @click="resetEducationTypeForm">
-            Отмена
-          </button>
-        </div>
-      </form>
-
-      <div v-if="references.educationTypes.value.length" class="reference-list">
-        <article v-for="item in references.educationTypes.value" :key="item.id" class="reference-card">
-          <div>
-            <strong>{{ item.name }}</strong>
-          </div>
-          <div v-if="canManageReferences" class="reference-actions">
-            <button class="button button--secondary" type="button" @click="startEducationTypeEdit(item)">Изменить</button>
-            <button class="button button--danger" type="button" @click="handleDeleteEducationType(item)">Удалить</button>
-          </div>
-        </article>
-      </div>
-      <p v-else class="empty">Типы образования пока не добавлены.</p>
-    </section>
-
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Правила расчета рисков</h2>
-          <p>Определяют, какие показатели и пороги формируют предупреждения на дашборде</p>
-        </div>
-      </div>
-
-      <form v-if="canManageReferences" class="form-grid form-grid--risk" @submit.prevent="handleRiskRuleSubmit">
-        <label class="field">
-          <span>Наименование</span>
-          <input v-model="riskRuleForm.name" required placeholder="Низкая укомплектованность" />
-        </label>
-        <label class="field">
-          <span>Метрика</span>
-          <select v-model="riskRuleForm.metricCode">
-            <option v-for="item in riskMetricOptions" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Оператор</span>
-          <select v-model="riskRuleForm.operator">
-            <option v-for="item in riskOperatorOptions" :key="item.value" :value="item.value">
-              {{ item.label }}
-            </option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Порог</span>
-          <input v-model.number="riskRuleForm.threshold" type="number" step="0.01" required />
-        </label>
-        <label class="field">
-          <span>Уровень</span>
-          <select v-model="riskRuleForm.severity">
-            <option value="warning">{{ riskLevelLabels.warning }}</option>
-            <option value="critical">{{ riskLevelLabels.critical }}</option>
-          </select>
-        </label>
-        <label class="field field--wide">
-          <span>Описание</span>
-          <textarea v-model="riskRuleForm.description" rows="3" placeholder="Пояснение для пользователя" />
-        </label>
-        <label class="checkbox">
-          <div class="checkbox__control">
-            <input v-model="riskRuleForm.isActive" type="checkbox" />
-            <span>Правило активно</span>
-          </div>
-        </label>
-        <div class="actions">
-          <button class="button" type="submit">{{ riskRuleForm.id ? 'Сохранить' : 'Добавить' }}</button>
-          <button v-if="riskRuleForm.id" class="button button--secondary" type="button" @click="resetRiskRuleForm">
-            Отмена
-          </button>
-        </div>
-      </form>
-
-      <div v-if="references.riskRules.value.length" class="reference-list">
-        <article v-for="item in references.riskRules.value" :key="item.id" class="reference-card">
-          <div>
-            <strong>{{ item.name }}</strong>
-            <small>
-              {{ getRiskMetricLabel(item.metricCode) }} {{ getRiskOperatorLabel(item.operator) }} {{ item.threshold }}
-              · {{ getRiskSeverityLabel(item.severity) }}
-              · {{ item.isActive ? 'Активно' : 'Выключено' }}
-            </small>
-          </div>
-          <div v-if="canManageReferences" class="reference-actions">
-            <button class="button button--secondary" type="button" @click="startRiskRuleEdit(item)">Изменить</button>
-            <button class="button button--danger" type="button" @click="handleDeleteRiskRule(item)">Удалить</button>
-          </div>
-        </article>
-      </div>
-      <p v-else class="empty">Правила риска пока не добавлены.</p>
-    </section>
+      <ReferenceCard v-for="item in references.riskRules.value" :key="item.id">
+        <strong>{{ item.name }}</strong>
+        <small>
+          {{ getRiskMetricLabel(item.metricCode) }} {{ getRiskOperatorLabel(item.operator) }} {{ item.threshold }}
+          · {{ getRiskSeverityLabel(item.severity) }}
+          · {{ item.isActive ? 'Активно' : 'Выключено' }}
+        </small>
+        <template v-if="canManageReferences" #actions>
+          <button class="button button--secondary" type="button" @click="startRiskRuleEdit(item)">Изменить</button>
+          <button class="button button--danger" type="button" @click="handleDeleteRiskRule(item)">Удалить</button>
+        </template>
+      </ReferenceCard>
+    </ReferenceSection>
   </section>
 </template>
 
@@ -693,10 +665,7 @@ onMounted(async () => {
   gap: 20px;
 }
 
-.page__header p,
-.panel__header p,
-.reference-card p,
-.empty {
+.page__header p {
   margin: 6px 0 0;
   color: #64748b;
 }
@@ -704,21 +673,6 @@ onMounted(async () => {
 .hint {
   margin: 0;
   color: #64748b;
-}
-
-.panel {
-  padding: 20px;
-  background: #ffffff;
-  border: 1px solid #dbe4ee;
-  border-radius: 18px;
-}
-
-.panel__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: center;
-  margin-bottom: 16px;
 }
 
 .feedback {
@@ -739,14 +693,10 @@ onMounted(async () => {
   color: #991b1b;
 }
 
-.form-grid,
-.reference-list {
-  display: grid;
-  gap: 16px;
-}
-
 .form-grid {
+  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
   margin-bottom: 20px;
 }
 
@@ -793,27 +743,6 @@ onMounted(async () => {
   height: 18px;
 }
 
-.reference-list {
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-}
-
-.reference-card {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #f8fafc;
-}
-
-.reference-card small {
-  display: block;
-  margin-top: 6px;
-  color: #475569;
-}
-
-.reference-actions,
 .actions {
   display: flex;
   gap: 10px;
@@ -836,11 +765,5 @@ onMounted(async () => {
 
 .button--danger {
   background: #b91c1c;
-}
-
-@media (max-width: 720px) {
-  .reference-card {
-    flex-direction: column;
-  }
 }
 </style>

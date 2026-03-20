@@ -1,28 +1,31 @@
 # Аудит повторов в вебе
 
-Проверил `packages/web/src/pages`. Основной повтор здесь не в мелких кнопках, а в целых view-страницах и одинаковых секциях внутри них.
+Проверка велась по `packages/web/src/pages`. Основной повтор был не в отдельных кнопках или полях, а в целых view-страницах и повторяющихся section-shell блоках.
 
-Самая дорогая зона дублирования: 4 зеркальные пары страниц занимают 2944 строки:
+Документ обновлен по текущему состоянию после рефакторинга.
 
-- `EmployeeFormPage.vue` + `AdminEmployeeFormPage.vue`
-- `EmployeeDetailsPage.vue` + `AdminEmployeeDetailsPage.vue`
-- `EmployeesPage.vue` + `AdminEmployeesPage.vue`
-- `OrganizationPage.vue` + `AdminOrganizationPage.vue`
+## Статус
 
-У этих пар отличаются в основном:
+Уже вынесены общие presentation-компоненты для самых дорогих повторов:
 
-- источник данных (`useEmployees` / `useAdminEmployees`, `useAudit` / `useAdminAudit`)
-- проверки прав
-- базовые маршруты
-- отдельные кнопки навигации в header
+- `packages/web/src/components/employees/EmployeeEditorView.vue`
+- `packages/web/src/components/employees/EmployeeDetailsView.vue`
+- `packages/web/src/components/employees/EmployeesListView.vue`
+- `packages/web/src/components/organizations/OrganizationOverviewView.vue`
+- `packages/web/src/components/references/ReferenceSection.vue`
+- `packages/web/src/components/references/ReferenceCard.vue`
 
-Шаблоны и стили у них почти одинаковые. Это лучший первый кандидат на вынос.
+Это закрыло:
 
-## Что выносить в компоненты
+- зеркальную пару `EmployeeFormPage.vue` + `AdminEmployeeFormPage.vue`
+- зеркальную пару `EmployeeDetailsPage.vue` + `AdminEmployeeDetailsPage.vue`
+- зеркальную пару `EmployeesPage.vue` + `AdminEmployeesPage.vue`
+- зеркальную пару `OrganizationPage.vue` + `AdminOrganizationPage.vue`
+- повторяющийся panel-shell у `ReferencesPage.vue` и `OrganizationReferencesPage.vue`
 
-### 1. Feature-view для зеркальных страниц
+## Что уже вынесено
 
-Здесь лучше не делать один гигантский универсальный компонент на все случаи, а оставить route-page тонким контейнером и вынести общий template в shared view.
+### 1. Зеркальные employee/admin view
 
 #### `EmployeeEditorView.vue`
 
@@ -31,28 +34,22 @@
 - `packages/web/src/pages/EmployeeFormPage.vue`
 - `packages/web/src/pages/AdminEmployeeFormPage.vue`
 
-Что совпадает:
+Что вынесено:
 
-- основная форма сотрудника
+- header
+- форма сотрудника
 - секция аттестаций
 - секция повышения квалификации
 - секция аудита
-- почти весь CSS
+- общий CSS блока
 
-Что оставить снаружи, в route wrapper:
+Что осталось в route-page:
 
-- загрузку composable
+- загрузка composable
 - выбор API справочников
 - вычисление прав
-- `backTo` / `editTo`
-- подстановку названия организации в header
-
-Внутри этого view уже можно выделить:
-
-- `EmployeeMainForm.vue`
-- `EmployeeAttestationsSection.vue`
-- `EmployeeTrainingsSection.vue`
-- `AuditLogList.vue`
+- маршруты возврата
+- подстановка названия организации
 
 #### `EmployeeDetailsView.vue`
 
@@ -61,14 +58,12 @@
 - `packages/web/src/pages/EmployeeDetailsPage.vue`
 - `packages/web/src/pages/AdminEmployeeDetailsPage.vue`
 
-Что совпадает:
+Что вынесено:
 
 - header
 - блок основных данных
 - списки аттестаций и ПК
 - аудит
-
-Разница снова только в route links, правах и источнике данных.
 
 #### `EmployeesListView.vue`
 
@@ -77,11 +72,13 @@
 - `packages/web/src/pages/EmployeesPage.vue`
 - `packages/web/src/pages/AdminEmployeesPage.vue`
 
-Фактически это один и тот же список карточек сотрудников. Различия только в:
+Что вынесено:
 
-- заголовке
-- secondary action в header
-- базовом route prefix
+- header
+- action-кнопки
+- список карточек сотрудников
+
+### 2. Зеркальный organization/admin view
 
 #### `OrganizationOverviewView.vue`
 
@@ -90,116 +87,114 @@
 - `packages/web/src/pages/OrganizationPage.vue`
 - `packages/web/src/pages/AdminOrganizationPage.vue`
 
-Совпадающие секции:
+Что вынесено:
 
 - header
 - карточка организации
 - форма редактирования
 - блок отчетного периода
 - превью сотрудников
-- штатные единицы
+- блок штатных единиц
 - аудит
 
-Различия снова инфраструктурные: права, routes, источники справочников и несколько дополнительных action-кнопок.
+Различия остались в route-page и это правильно:
 
-### 2. Доменные секции, которые уже повторяются
+- права
+- источники данных
+- доступность submit/review действий
+- набор action-ссылок
+
+### 3. Справочники
+
+#### `ReferenceSection.vue`
+
+Закрывает общий shell секции:
+
+- panel
+- header
+- optional description
+- empty state
+- список items
+- form slot
+
+#### `ReferenceCard.vue`
+
+Закрывает общую карточку элемента справочника:
+
+- body
+- optional actions
+- split/stacked layout
+
+На них уже переведены:
+
+- `packages/web/src/pages/ReferencesPage.vue`
+- `packages/web/src/pages/OrganizationReferencesPage.vue`
+
+## Что еще осталось вынести
+
+После закрытия самых больших повторов остался второй слой дубликатов: повторяющиеся доменные блоки внутри уже созданных общих view.
+
+### Приоритет 1
 
 #### `AuditLogList.vue`
 
-Повторяется в:
+Все еще повторяется по смыслу и markup внутри:
 
-- `EmployeeFormPage.vue`
-- `AdminEmployeeFormPage.vue`
-- `EmployeeDetailsPage.vue`
-- `AdminEmployeeDetailsPage.vue`
-- `OrganizationPage.vue`
-- `AdminOrganizationPage.vue`
+- `EmployeeEditorView.vue`
+- `EmployeeDetailsView.vue`
+- `OrganizationOverviewView.vue`
 
-Это почти одинаковый список карточек:
+Кандидат на пропсы:
 
-- `log.action`
-- `log.userName`
-- `formatDateTime(log.createdAt)`
-- `log.entityType`
+- `logs`
+- `emptyText`
+- возможно `title` оставить снаружи
 
 #### `EmployeeSummaryCard.vue`
 
-Повторяется как минимум в:
+Сейчас одинаковые карточки сотрудников используются:
 
-- `EmployeesPage.vue`
-- `AdminEmployeesPage.vue`
-- превью сотрудников внутри `OrganizationPage.vue`
-- превью сотрудников внутри `AdminOrganizationPage.vue`
+- в `EmployeesListView.vue`
+- в превью сотрудников внутри `OrganizationOverviewView.vue`
 
-Можно вынести одну карточку и один список:
+Здесь логично вынести:
 
 - `EmployeeSummaryCard.vue`
-- `EmployeeSummaryList.vue`
+- при необходимости `EmployeeSummaryList.vue`
+
+### Приоритет 2
 
 #### `StaffingUnitsSection.vue`
 
-Практически одинакова в:
+Сейчас внутри `OrganizationOverviewView.vue` блок штатных единиц остается крупным и самостоятельным. Его уже не надо выносить ради двух страниц, но его имеет смысл вынести ради читаемости и локализации логики presentation.
 
-- `OrganizationPage.vue`
-- `AdminOrganizationPage.vue`
+Что туда войдет:
 
-Содержит:
-
-- форму добавления штатной единицы
+- panel header
+- форма добавления штатной единицы
 - список единиц
 - delete action
 - empty state
 
 #### `ReportingPeriodStatusCard.vue`
 
-Повторяется в:
+Отдельный кандидат на вынос из `OrganizationOverviewView.vue`.
 
-- `OrganizationPage.vue`
-- `AdminOrganizationPage.vue`
-- частично по структуре похож на карточки отправок из `ReportingPeriodsPage.vue`
+Польза:
 
-Можно вынести карточку статуса и использовать ее в нескольких местах.
+- сократит размер `OrganizationOverviewView.vue`
+- позволит переиспользовать карточку в `ReportingPeriodsPage.vue`, если понадобится унификация
 
-### 3. Секции справочников
+### Приоритет 3
 
-`ReferencesPage.vue` содержит 6 почти одинаковых panel-секций:
+#### UI-shell слой
 
-- типы организаций
-- должности
-- специальности
-- квалификационные категории
-- типы образования
-- правила расчета рисков
-
-`OrganizationReferencesPage.vue` повторяет ту же композицию в read-only варианте.
-
-Здесь стоит вынести как минимум:
-
-- `ReferenceSection.vue`
-- `ReferenceCard.vue`
-
-У `ReferenceSection.vue` должны быть slots/props для:
-
-- `title`
-- `description`
-- `emptyText`
-- `items`
-- `form` slot
-- `item` slot
-- `actions` slot
-
-Важно: `RiskRule` сложнее остальных. Для него нужен тот же shell, но отдельный item/body template. Не стоит пытаться загнать все типы справочников в один полностью универсальный form-компонент.
-
-### 4. Повторяющиеся UI-shell компоненты
-
-Во многих страницах повторяются одни и те же markup + scoped styles:
+Во многих страницах все еще повторяются одинаковые паттерны:
 
 - `PageHeader.vue`
 - `PanelCard.vue`
 - `FeedbackAlert.vue`
 - `EmptyState.vue`
-- `ActionButtons.vue`
-- `FormGrid.vue` или хотя бы общий layout wrapper
 
 Это особенно видно в:
 
@@ -207,37 +202,30 @@
 - `RolesPage.vue`
 - `OrganizationsPage.vue`
 - `ReportingPeriodsPage.vue`
-- `ReferencesPage.vue`
-- `OrganizationPage.vue`
-- `AdminOrganizationPage.vue`
+- частично в `ReferencesPage.vue`
 
-Сейчас в страницах много копий одинаковых классов:
+Сейчас уже есть смысл выносить UI primitives, потому что самые большие feature-view стабилизированы.
 
-- `.page`
-- `.page__header`
-- `.panel`
-- `.panel__header`
-- `.feedback`
-- `.form-grid`
-- `.field`
-- `.checkbox`
-- `.actions`
-- `.button`
+### Приоритет 4
 
-Даже если не выносить это сразу в полноценные Vue-компоненты, это уже просится в shared UI-слой.
+#### CRUD-shell для админских страниц
 
-### 5. Повторяющиеся CRUD-паттерны
+Страницы:
 
-Страницы `UsersPage.vue`, `RolesPage.vue`, `OrganizationsPage.vue`, `ReportingPeriodsPage.vue` собираются из одного и того же конструктора:
+- `UsersPage.vue`
+- `RolesPage.vue`
+- `OrganizationsPage.vue`
+- `ReportingPeriodsPage.vue`
+
+все еще собираются из похожего конструктора:
 
 - header
 - feedback
 - form panel
 - list panel
-- карточки элементов
-- actions справа
+- actions
 
-Что можно вынести:
+Но здесь важно не строить один “универсальный CRUD”. Безопаснее выносить только оболочки:
 
 - `EntityFormPanel.vue`
 - `EntityListPanel.vue`
@@ -245,69 +233,38 @@
 - `StatusPill.vue`
 - `MetaList.vue`
 
-Но здесь нужно быть осторожным: лучше выносить shell и item-card, а не строить один универсальный CRUD-компонент с десятками пропсов.
+## Обновленный порядок работ
 
-## Что выносить первым
-
-### Приоритет 1
-
-Зеркальные пары:
-
-- `EmployeeFormPage.vue` / `AdminEmployeeFormPage.vue`
-- `EmployeeDetailsPage.vue` / `AdminEmployeeDetailsPage.vue`
-- `EmployeesPage.vue` / `AdminEmployeesPage.vue`
-- `OrganizationPage.vue` / `AdminOrganizationPage.vue`
-
-Это даст максимальное сокращение дублирования и снизит риск расхождения поведения между admin и organization сценариями.
-
-### Приоритет 2
-
-`ReferenceSection.vue` и `ReferenceCard.vue`.
-
-Справочники сейчас разрастаются быстрее всего, и каждая новая сущность будет копировать тот же шаблон.
-
-### Приоритет 3
-
-`AuditLogList.vue`, `EmployeeSummaryCard.vue`, `StaffingUnitsSection.vue`.
-
-Это точечные выносы с низким риском.
-
-### Приоритет 4
-
-UI-shell слой:
-
-- `PageHeader.vue`
-- `PanelCard.vue`
-- `FeedbackAlert.vue`
-- `EmptyState.vue`
-
-## Как выносить безопасно
-
-- Оставить route pages контейнерами для загрузки данных, прав и маршрутов.
-- Вынести в компоненты только presentation и повторяющийся template.
-- Не делать один универсальный CRUD для всего приложения.
-- Сначала вынести зеркальные пары, потом общие секции, потом UI primitives.
-
-## Рекомендуемая структура
-
-Примерно так:
-
-- `src/components/ui/PageHeader.vue`
-- `src/components/ui/PanelCard.vue`
-- `src/components/ui/FeedbackAlert.vue`
-- `src/components/common/AuditLogList.vue`
-- `src/components/employees/EmployeeSummaryCard.vue`
-- `src/components/references/ReferenceSection.vue`
-- `src/features/employees/EmployeeEditorView.vue`
-- `src/features/employees/EmployeeDetailsView.vue`
-- `src/features/organizations/OrganizationOverviewView.vue`
-
-## Короткий вывод
-
-Если выбирать только несколько выносов с максимальной отдачей, я бы начал так:
+### Уже выполнено
 
 1. `EmployeeEditorView.vue`
 2. `EmployeeDetailsView.vue`
-3. `OrganizationOverviewView.vue`
-4. `ReferenceSection.vue`
-5. `PageHeader.vue` + `PanelCard.vue` + `FeedbackAlert.vue`
+3. `EmployeesListView.vue`
+4. `OrganizationOverviewView.vue`
+5. `ReferenceSection.vue`
+6. `ReferenceCard.vue`
+
+### Следующий логичный порядок
+
+1. `AuditLogList.vue`
+2. `EmployeeSummaryCard.vue`
+3. `StaffingUnitsSection.vue`
+4. `ReportingPeriodStatusCard.vue`
+5. `PageHeader.vue` / `PanelCard.vue` / `FeedbackAlert.vue`
+
+## Принципы, которые подтвердились в работе
+
+- Route pages лучше оставлять контейнерами для загрузки данных, прав и маршрутов.
+- В общие компоненты стоит выносить presentation и повторяющийся template.
+- Не нужно строить один универсальный CRUD-компонент на все приложение.
+- Сначала выгоднее выносить большие зеркальные пары, потом доменные секции, потом UI primitives.
+
+## Короткий вывод
+
+Самый дорогой слой дублирования уже снят: employee/admin и organization/admin пары переведены на общие view, а справочники получили общий section-shell.
+
+Оставшийся рефактор теперь более локальный:
+
+1. доменные повторяющиеся секции
+2. UI-shell primitives
+3. аккуратные CRUD-shell компоненты без переобобщения

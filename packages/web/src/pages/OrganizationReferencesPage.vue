@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 
+import ReferenceCard from '@/components/references/ReferenceCard.vue'
+import ReferenceSection from '@/components/references/ReferenceSection.vue'
 import { riskLevelLabels, riskOperatorLabels } from '@/utils/labels'
 import { useOrganizationReferences } from '@/composables/useOrganizationReferences'
 
@@ -35,103 +37,79 @@ onMounted(async () => {
       </div>
     </header>
 
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Типы организаций</h2>
-        </div>
-      </div>
+    <ReferenceSection
+      title="Типы организаций"
+      empty-text="Типы организаций пока не добавлены."
+      :has-items="Boolean(references.organizationTypes.value.length)"
+      list-variant="stacked"
+    >
+      <ReferenceCard v-for="item in references.organizationTypes.value" :key="item.id" variant="stacked">
+        <strong>{{ item.name }}</strong>
+      </ReferenceCard>
+    </ReferenceSection>
 
-      <div v-if="references.organizationTypes.value.length" class="reference-list">
-        <article v-for="item in references.organizationTypes.value" :key="item.id" class="reference-card">
-          <strong>{{ item.name }}</strong>
-        </article>
-      </div>
-      <p v-else class="empty">Типы организаций пока не добавлены.</p>
-    </section>
+    <ReferenceSection
+      title="Должности"
+      empty-text="Должности пока не добавлены."
+      :has-items="Boolean(references.positions.value.length)"
+      list-variant="stacked"
+    >
+      <ReferenceCard v-for="item in references.positions.value" :key="item.id" variant="stacked">
+        <strong>{{ item.name }}</strong>
+        <small>{{ item.isPedagogical ? 'Педагогическая' : 'Непедагогическая' }}</small>
+      </ReferenceCard>
+    </ReferenceSection>
 
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Должности</h2>
-        </div>
-      </div>
+    <ReferenceSection
+      title="Специальности"
+      empty-text="Специальности пока не добавлены."
+      :has-items="Boolean(references.specialties.value.length)"
+      list-variant="stacked"
+    >
+      <ReferenceCard v-for="item in references.specialties.value" :key="item.id" variant="stacked">
+        <strong>{{ item.name }}</strong>
+      </ReferenceCard>
+    </ReferenceSection>
 
-      <div v-if="references.positions.value.length" class="reference-list">
-        <article v-for="item in references.positions.value" :key="item.id" class="reference-card">
-          <strong>{{ item.name }}</strong>
-          <small>{{ item.isPedagogical ? 'Педагогическая' : 'Непедагогическая' }}</small>
-        </article>
-      </div>
-      <p v-else class="empty">Должности пока не добавлены.</p>
-    </section>
+    <ReferenceSection
+      title="Квалификационные категории"
+      empty-text="Квалификационные категории пока не добавлены."
+      :has-items="Boolean(references.qualificationCategories.value.length)"
+      list-variant="stacked"
+    >
+      <ReferenceCard v-for="item in references.qualificationCategories.value" :key="item.id" variant="stacked">
+        <strong>{{ item.name }}</strong>
+      </ReferenceCard>
+    </ReferenceSection>
 
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Специальности</h2>
-        </div>
-      </div>
+    <ReferenceSection
+      title="Типы образования"
+      empty-text="Типы образования пока не добавлены."
+      :has-items="Boolean(references.educationTypes.value.length)"
+      list-variant="stacked"
+    >
+      <ReferenceCard v-for="item in references.educationTypes.value" :key="item.id" variant="stacked">
+        <strong>{{ item.name }}</strong>
+      </ReferenceCard>
+    </ReferenceSection>
 
-      <div v-if="references.specialties.value.length" class="reference-list">
-        <article v-for="item in references.specialties.value" :key="item.id" class="reference-card">
-          <strong>{{ item.name }}</strong>
-        </article>
-      </div>
-      <p v-else class="empty">Специальности пока не добавлены.</p>
-    </section>
-
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Квалификационные категории</h2>
-        </div>
-      </div>
-
-      <div v-if="references.qualificationCategories.value.length" class="reference-list">
-        <article v-for="item in references.qualificationCategories.value" :key="item.id" class="reference-card">
-          <strong>{{ item.name }}</strong>
-        </article>
-      </div>
-      <p v-else class="empty">Квалификационные категории пока не добавлены.</p>
-    </section>
-
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Типы образования</h2>
-        </div>
-      </div>
-
-      <div v-if="references.educationTypes.value.length" class="reference-list">
-        <article v-for="item in references.educationTypes.value" :key="item.id" class="reference-card">
-          <strong>{{ item.name }}</strong>
-        </article>
-      </div>
-      <p v-else class="empty">Типы образования пока не добавлены.</p>
-    </section>
-
-    <section class="panel">
-      <div class="panel__header">
-        <div>
-          <h2>Правила расчета рисков</h2>
-        </div>
-      </div>
-
-      <div v-if="references.riskRules.value.length" class="reference-list">
-        <article v-for="item in references.riskRules.value" :key="item.id" class="reference-card">
-          <strong>{{ item.name }}</strong>
-          <small>
-            {{ getRiskMetricLabel(item.metricCode) }}
-            {{ getRiskOperatorLabel(item.operator) }}
-            {{ item.threshold }}
-            · {{ getRiskSeverityLabel(item.severity) }}
-            · {{ item.isActive ? 'Активно' : 'Выключено' }}
-          </small>
-        </article>
-      </div>
-      <p v-else class="empty">Правила риска пока не добавлены.</p>
-    </section>
+    <ReferenceSection
+      title="Правила расчета рисков"
+      empty-text="Правила риска пока не добавлены."
+      :has-items="Boolean(references.riskRules.value.length)"
+      list-variant="stacked"
+    >
+      <ReferenceCard v-for="item in references.riskRules.value" :key="item.id" variant="stacked">
+        <strong>{{ item.name }}</strong>
+        <small>
+          {{ getRiskMetricLabel(item.metricCode) }}
+          {{ getRiskOperatorLabel(item.operator) }}
+          {{ item.threshold }}
+          · {{ getRiskSeverityLabel(item.severity) }}
+          · {{ item.isActive ? 'Активно' : 'Выключено' }}
+        </small>
+      </ReferenceCard>
+    </ReferenceSection>
   </section>
 </template>
 
@@ -142,40 +120,8 @@ onMounted(async () => {
   gap: 20px;
 }
 
-.page__header p,
-.panel__header p,
-.empty {
+.page__header p {
   margin: 6px 0 0;
   color: #64748b;
-}
-
-.panel {
-  padding: 20px;
-  background: #ffffff;
-  border: 1px solid #dbe4ee;
-  border-radius: 18px;
-}
-
-.panel__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.reference-list {
-  display: grid;
-  gap: 12px;
-}
-
-.reference-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  background: #f8fafc;
 }
 </style>
