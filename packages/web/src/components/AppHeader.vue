@@ -79,10 +79,16 @@ const navItems = computed(() => {
     ])
       ? { to: `/organizations/${activeOrganizationId.value}/employees`, label: 'Сотрудники' }
       : null,
+    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, ['references_read_current'])
+      ? { to: '/organization-references', label: 'Справочники' }
+      : null,
     auth.hasCurrentOrganizationAccess(activeOrganizationId.value, ['monitoring_read_current'])
       ? { to: '/monitoring', label: 'Мониторинг' }
       : null,
-    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, ['reports_read_current'])
+    auth.hasCurrentOrganizationAccess(activeOrganizationId.value, [
+      'reports_read_current',
+      'reports_export_current',
+    ])
       ? { to: '/reports', label: 'Отчеты' }
       : null,
     auth.hasCurrentOrganizationAccess(activeOrganizationId.value, [

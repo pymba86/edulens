@@ -6,6 +6,10 @@ import type {
   LoginRequestDto,
   OrganizationPermissionCode,
 } from '@edulens/shared'
+import {
+  resolveAllPermissionCodes,
+  resolveOrganizationPermissionCodes,
+} from '@edulens/shared'
 
 import { authApi } from '@/api/auth'
 
@@ -27,23 +31,30 @@ const normalizeOrganizationRequirement = (
 ) => (Array.isArray(requirement) ? requirement : [requirement])
 
 export const useAuth = () => {
+  const effectiveAllPermissionCodes = computed(() =>
+    currentUser.value ? resolveAllPermissionCodes(currentUser.value.allPermissionCodes) : [])
+  const effectiveOrganizationPermissionCodes = computed(() =>
+    currentUser.value
+      ? resolveOrganizationPermissionCodes(currentUser.value.activeOrganizationPermissionCodes)
+      : [])
+
   const hasAllPermission = (permissionCode: AllPermissionCode) =>
-    Boolean(currentUser.value && currentUser.value.allPermissionCodes.includes(permissionCode))
+    effectiveAllPermissionCodes.value.includes(permissionCode)
 
   const hasAnyAllPermission = (permissionCodes: AllPermissionCode[]) =>
-    Boolean(currentUser.value && permissionCodes.some((permissionCode) =>
-      currentUser.value?.allPermissionCodes.includes(permissionCode)))
+    Boolean(permissionCodes.some((permissionCode) =>
+      effectiveAllPermissionCodes.value.includes(permissionCode)))
 
   const hasCurrentOrganizationPermission = (organizationId: string, permissionCode: OrganizationPermissionCode) =>
     Boolean(
       currentUser.value
       && currentUser.value.activeOrganizationId === organizationId
-      && currentUser.value.activeOrganizationPermissionCodes.includes(permissionCode),
+      && effectiveOrganizationPermissionCodes.value.includes(permissionCode),
     )
 
   const hasAnyCurrentOrganizationPermission = (permissionCodes: OrganizationPermissionCode[]) =>
-    Boolean(currentUser.value && permissionCodes.some((permissionCode) =>
-      currentUser.value?.activeOrganizationPermissionCodes.includes(permissionCode)))
+    Boolean(permissionCodes.some((permissionCode) =>
+      effectiveOrganizationPermissionCodes.value.includes(permissionCode)))
 
   const hasCurrentOrganizationAccess = (
     organizationId: string,
@@ -57,7 +68,7 @@ export const useAuth = () => {
 
     return currentUser.value.activeOrganizationId === organizationId
       && permissionCodes.some((permissionCode) =>
-        currentUser.value?.activeOrganizationPermissionCodes.includes(permissionCode))
+        effectiveOrganizationPermissionCodes.value.includes(permissionCode))
   }
 
   const needsOrganizationContext = (params: {

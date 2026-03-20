@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 
 import type {
   EducationTypeReferenceDto,
@@ -11,10 +11,13 @@ import type {
   SpecialtyReferenceDto,
 } from '@edulens/shared'
 
+import { useAuth } from '@/composables/useAuth'
 import { useReferences } from '@/composables/useReferences'
 import { getRiskLevelLabel, getRiskOperatorLabel, riskLevelLabels, riskOperatorLabels } from '@/utils/labels'
 
+const auth = useAuth()
 const references = useReferences()
+const canManageReferences = computed(() => auth.hasAllPermission('references_manage_all'))
 
 const feedbackType = ref<'success' | 'error' | ''>('')
 const feedbackMessage = ref('')
@@ -413,6 +416,10 @@ onMounted(async () => {
       {{ feedbackMessage }}
     </div>
 
+    <p v-if="!canManageReferences" class="hint">
+      Доступен только просмотр справочников.
+    </p>
+
     <section class="panel">
       <div class="panel__header">
         <div>
@@ -421,7 +428,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <form class="form-grid" @submit.prevent="handleOrganizationTypeSubmit">
+      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleOrganizationTypeSubmit">
         <label class="field">
           <span>Наименование</span>
           <input v-model="organizationTypeForm.name" required placeholder="Школа" />
@@ -439,7 +446,7 @@ onMounted(async () => {
           <div>
             <strong>{{ item.name }}</strong>
           </div>
-          <div class="reference-actions">
+          <div v-if="canManageReferences" class="reference-actions">
             <button class="button button--secondary" type="button" @click="startOrganizationTypeEdit(item)">Изменить</button>
             <button class="button button--danger" type="button" @click="handleDeleteOrganizationType(item)">Удалить</button>
           </div>
@@ -456,7 +463,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <form class="form-grid" @submit.prevent="handlePositionSubmit">
+      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handlePositionSubmit">
         <label class="field">
           <span>Наименование</span>
           <input v-model="positionForm.name" required placeholder="Учитель" />
@@ -481,7 +488,7 @@ onMounted(async () => {
             <strong>{{ item.name }}</strong>
             <small>{{ item.isPedagogical ? 'Педагогическая' : 'Непедагогическая' }}</small>
           </div>
-          <div class="reference-actions">
+          <div v-if="canManageReferences" class="reference-actions">
             <button class="button button--secondary" type="button" @click="startPositionEdit(item)">Изменить</button>
             <button class="button button--danger" type="button" @click="handleDeletePosition(item)">Удалить</button>
           </div>
@@ -498,7 +505,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <form class="form-grid" @submit.prevent="handleSpecialtySubmit">
+      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleSpecialtySubmit">
         <label class="field">
           <span>Наименование</span>
           <input v-model="specialtyForm.name" required placeholder="Математика" />
@@ -516,7 +523,7 @@ onMounted(async () => {
           <div>
             <strong>{{ item.name }}</strong>
           </div>
-          <div class="reference-actions">
+          <div v-if="canManageReferences" class="reference-actions">
             <button class="button button--secondary" type="button" @click="startSpecialtyEdit(item)">Изменить</button>
             <button class="button button--danger" type="button" @click="handleDeleteSpecialty(item)">Удалить</button>
           </div>
@@ -533,7 +540,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <form class="form-grid" @submit.prevent="handleQualificationCategorySubmit">
+      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleQualificationCategorySubmit">
         <label class="field">
           <span>Наименование</span>
           <input v-model="qualificationCategoryForm.name" required placeholder="Высшая категория" />
@@ -556,7 +563,7 @@ onMounted(async () => {
           <div>
             <strong>{{ item.name }}</strong>
           </div>
-          <div class="reference-actions">
+          <div v-if="canManageReferences" class="reference-actions">
             <button class="button button--secondary" type="button" @click="startQualificationCategoryEdit(item)">Изменить</button>
             <button class="button button--danger" type="button" @click="handleDeleteQualificationCategory(item)">Удалить</button>
           </div>
@@ -573,7 +580,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <form class="form-grid" @submit.prevent="handleEducationTypeSubmit">
+      <form v-if="canManageReferences" class="form-grid" @submit.prevent="handleEducationTypeSubmit">
         <label class="field">
           <span>Наименование</span>
           <input v-model="educationTypeForm.name" required placeholder="Высшее образование" />
@@ -591,7 +598,7 @@ onMounted(async () => {
           <div>
             <strong>{{ item.name }}</strong>
           </div>
-          <div class="reference-actions">
+          <div v-if="canManageReferences" class="reference-actions">
             <button class="button button--secondary" type="button" @click="startEducationTypeEdit(item)">Изменить</button>
             <button class="button button--danger" type="button" @click="handleDeleteEducationType(item)">Удалить</button>
           </div>
@@ -608,7 +615,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <form class="form-grid form-grid--risk" @submit.prevent="handleRiskRuleSubmit">
+      <form v-if="canManageReferences" class="form-grid form-grid--risk" @submit.prevent="handleRiskRuleSubmit">
         <label class="field">
           <span>Наименование</span>
           <input v-model="riskRuleForm.name" required placeholder="Низкая укомплектованность" />
@@ -668,7 +675,7 @@ onMounted(async () => {
               · {{ item.isActive ? 'Активно' : 'Выключено' }}
             </small>
           </div>
-          <div class="reference-actions">
+          <div v-if="canManageReferences" class="reference-actions">
             <button class="button button--secondary" type="button" @click="startRiskRuleEdit(item)">Изменить</button>
             <button class="button button--danger" type="button" @click="handleDeleteRiskRule(item)">Удалить</button>
           </div>
@@ -691,6 +698,11 @@ onMounted(async () => {
 .reference-card p,
 .empty {
   margin: 6px 0 0;
+  color: #64748b;
+}
+
+.hint {
+  margin: 0;
   color: #64748b;
 }
 

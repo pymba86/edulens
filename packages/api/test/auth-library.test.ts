@@ -148,6 +148,43 @@ test('login succeeds for a user without organizations when role also has global 
   assert.deepEqual(authResult.user.organizations, [])
 })
 
+test('current user includes derived read permissions from manage permissions', async () => {
+  const library = createAuthLibrary({
+    queries: {
+      users: {
+        findById: async () => ({
+          id: 'user-1',
+          email: 'manager@edulens.local',
+          fullName: 'Manager',
+          isActive: true,
+        }),
+        findByEmail: async () => undefined,
+        listOrganizationsByUserId: async () => [operatorOrganizations[0]],
+        listAllPermissionCodesByUserId: async () => ['employees_manage_all'],
+        listOrganizationPermissionCodesByUserAndOrganizationId: async () => ['staffing_manage_current'],
+      },
+      sessions: {
+        create: async () => undefined,
+        findById: async () => undefined,
+        deleteById: async () => undefined,
+        replaceCurrentUser: async () => undefined,
+        touch: async () => undefined,
+      },
+    } as any,
+    sessionTtlMs: 60_000,
+  })
+
+  const currentUser = await library.getCurrentUserById('user-1')
+
+  assert.ok(currentUser)
+  assert.equal(currentUser.contextType, 'organization')
+  assert.equal(currentUser.activeOrganizationId, 'org-1')
+  assert.equal(currentUser.allPermissionCodes.includes('employees_read_all'), true)
+  assert.equal(currentUser.allPermissionCodes.includes('references_read_all'), true)
+  assert.equal(currentUser.activeOrganizationPermissionCodes.includes('staffing_read_current'), true)
+  assert.equal(currentUser.activeOrganizationPermissionCodes.includes('references_read_current'), true)
+})
+
 test('getCurrentUserBySessionId refreshes expiration when sliding expiration is enabled', async () => {
   const initialExpiration = new Date(Date.now() + 5_000)
   let touchedExpiration: Date | null = null

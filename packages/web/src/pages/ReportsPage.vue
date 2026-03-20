@@ -3,20 +3,56 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import DataTable from '@/components/DataTable.vue'
+import { useAuth } from '@/composables/useAuth'
 import { useReportingPeriods } from '@/composables/useReportingPeriods'
 import { useReports } from '@/composables/useReports'
 import { formatDateTime } from '@/utils/dates'
 
+const auth = useAuth()
 const route = useRoute()
 const isAdminReportsPage = computed(() => route.name === 'admin-reports')
 const reports = useReports(isAdminReportsPage.value ? 'admin' : 'organization')
 const reportingPeriods = useReportingPeriods(isAdminReportsPage.value ? 'admin' : 'organization')
 const selectedPeriodId = ref('')
+const activeOrganizationId = computed(() => auth.currentUser.value?.activeOrganizationId ?? '')
+const canReadReports = computed(() =>
+  isAdminReportsPage.value
+    ? auth.hasAllPermission('reports_read_all')
+    : Boolean(
+      activeOrganizationId.value
+      && auth.hasCurrentOrganizationAccess(activeOrganizationId.value, ['reports_read_current']),
+    ))
+const canExportReports = computed(() =>
+  isAdminReportsPage.value
+    ? auth.hasAllPermission('reports_export_all')
+    : Boolean(
+      activeOrganizationId.value
+      && auth.hasCurrentOrganizationAccess(activeOrganizationId.value, ['reports_export_current']),
+    ))
+const canReadPeriods = computed(() =>
+  isAdminReportsPage.value
+    ? auth.hasAnyAllPermission([
+      'reporting_periods_read_all',
+      'reporting_periods_manage_all',
+      'reporting_periods_review_all',
+    ])
+    : Boolean(
+      activeOrganizationId.value
+      && auth.hasCurrentOrganizationAccess(activeOrganizationId.value, [
+        'reporting_periods_read_current',
+        'reporting_periods_submit_current',
+      ]),
+    ))
 
 onMounted(async () => {
-  await reportingPeriods.loadPeriods()
-  selectedPeriodId.value = reportingPeriods.periods.value[0]?.id ?? ''
-  await reports.loadSummaryReport(selectedPeriodId.value || undefined)
+  if (canReadPeriods.value) {
+    await reportingPeriods.loadPeriods()
+    selectedPeriodId.value = reportingPeriods.periods.value[0]?.id ?? ''
+  }
+
+  if (canReadReports.value) {
+    await reports.loadSummaryReport(selectedPeriodId.value || undefined)
+  }
 })
 
 const handleExport = async () => {
@@ -48,6 +84,10 @@ const columns = [
 ]
 
 watch(selectedPeriodId, async () => {
+  if (!canReadReports.value) {
+    return
+  }
+
   await reports.loadSummaryReport(selectedPeriodId.value || undefined)
 })
 </script>
@@ -61,17 +101,21 @@ watch(selectedPeriodId, async () => {
       </div>
 
       <div class="actions">
-        <select v-model="selectedPeriodId" class="select">
+        <select v-if="canReadPeriods" v-model="selectedPeriodId" class="select">
           <option value="">Все периоды</option>
           <option v-for="period in reportingPeriods.periods.value" :key="period.id" :value="period.id">
             {{ period.name }}
           </option>
         </select>
-        <button class="button" type="button" @click="handleExport">
+        <button v-if="canExportReports" class="button" type="button" @click="handleExport">
           Экспорт XLSX
         </button>
       </div>
     </header>
+
+    <p v-if="!canReadReports && canExportReports" class="meta">
+      Для этой роли доступен только экспорт отчета.
+    </p>
 
     <p v-if="reports.summaryReport.value" class="meta">
       Сформирован: {{ formatDateTime(reports.summaryReport.value.generatedAt) }}

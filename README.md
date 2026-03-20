@@ -1,14 +1,62 @@
 # EduLens
 
-EduLens is a кадровый мониторинг system for educational organizations.
+EduLens — монорепозиторий веб-системы кадрового мониторинга образовательных организаций.
+Проект объединяет ввод кадровых данных, работу со штатными единицами, контроль отчетных периодов,
+мониторинг рисков и сводную отчетность для образовательных организаций и комитета по образованию.
 
-## Packages
+## Что есть в проекте
 
-- `packages/api` — backend on `Hono`
-- `packages/web` — frontend on `Vue 3`
-- `packages/shared` — common DTO and enums
+- cookie-based авторизация с хранением серверной сессии;
+- глобальные и организационные роли с разграничением прав;
+- переключение активной организации для пользователей, закрепленных за несколькими учреждениями;
+- карточки организаций, сотрудники, образование, аттестации и повышение квалификации;
+- штатные единицы по отчетным периодам;
+- районный дашборд, мониторинг рисков и динамики;
+- сводные отчеты с экспортом в `XLSX`;
+- аудит изменений по организациям, сотрудникам, ролям, пользователям и справочникам;
+- read-only справочники для контекста организации и полный CRUD справочников в admin-разделе.
 
-## Quick start
+## Структура монорепозитория
+
+- `packages/api` — backend на `Hono`, `Kysely` и `PostgreSQL`
+- `packages/web` — frontend на `Vue 3` и `Vue Router`
+- `packages/shared` — общие DTO, перечисления и коды разрешений
+- `docs` — документация по запуску и описанию проекта
+
+## Роли и доступ
+
+Система поддерживает два уровня прав:
+
+- глобальные права для административных и районных разделов;
+- права активной организации для работы в контексте конкретного учреждения.
+
+Demo seed создает три базовые роли:
+
+- `Администратор` — полный доступ ко всем разделам;
+- `Специалист комитета` — районный мониторинг, отчеты, периоды, аудит и просмотр данных;
+- `Оператор организации` — работа с закрепленными организациями, сотрудниками, штатными единицами, периодами и отчетами.
+
+## Основные разделы интерфейса
+
+### Организация
+
+- `Моя организация` — карточка учреждения, отчетный период, сотрудники, штатные единицы, аудит;
+- `Сотрудники` — список сотрудников и карточки с образованием, аттестациями и повышением квалификации;
+- `Справочники` — значения, доступные организации для заполнения кадровых форм;
+- `Мониторинг` — сводные показатели, риски и динамика;
+- `Отчеты` — сводный отчет по активной организации и экспорт в `XLSX`;
+- `Периоды` — просмотр периодов и отправок организации.
+
+### Администрирование
+
+- `Дашборд` — районная оперативная сводка и кадровые риски;
+- `Отчеты района` — сводные отчеты по всем организациям;
+- `Периоды` — создание периодов и проверка отправок организаций;
+- `Организации` — список учреждений и карточки организаций;
+- `Пользователи` и `Роли` — управление учетными записями и RBAC;
+- `Справочники` — управление типами организаций, должностями, специальностями, категориями, типами образования и правилами рисков.
+
+## Быстрый старт
 
 ```bash
 pnpm install
@@ -19,48 +67,30 @@ pnpm db:seed
 pnpm dev
 ```
 
-## Serve frontend from backend
+После запуска:
 
-```bash
-pnpm serve:app
-```
+- frontend: `http://localhost:5173`
+- backend: `http://localhost:3000`
+- healthcheck API: `http://localhost:3000/api/health`
 
-This command builds `packages/api` and `packages/web`, then starts the compiled backend, which serves both the API and the built frontend on `http://localhost:3000`.
+## Основные команды
 
-## CLI commands
+- `pnpm dev` — backend и frontend в режиме разработки
+- `pnpm dev:api` — только backend
+- `pnpm dev:web` — только frontend
+- `pnpm build` — сборка всех пакетов
+- `pnpm serve:app` — собрать проект и запустить backend, который отдает и API, и frontend
+- `pnpm test` — backend-тесты
+- `pnpm typecheck` — проверка типов во всех пакетах
+- `pnpm db:migrate` — миграции в dev-режиме
+- `pnpm db:seed` — demo seed в dev-режиме
+- `pnpm db:migrate:prod` — миграции для собранного backend
+- `pnpm db:seed:prod` — demo seed для собранного backend
+- `pnpm docker:up` / `pnpm docker:down` / `pnpm docker:logs` — работа через `docker compose`
 
-The backend package exposes a CLI based on `yargs`:
+## Переменные окружения backend
 
-```bash
-pnpm --filter @edulens/api migrate
-pnpm --filter @edulens/api seed
-pnpm --filter @edulens/api start
-```
-
-You can pass a custom env file:
-
-```bash
-pnpm --filter @edulens/api start -- --env .env.local
-```
-
-## Docker Compose
-
-```bash
-docker compose build api
-docker compose up -d postgres
-docker compose run --rm api migrate
-docker compose run --rm api seed
-docker compose up --build api
-```
-
-Services:
-
-- app: `http://localhost:3000`
-- postgres: `localhost:5432`
-
-The API container builds the frontend, serves it together with the API, and exposes `migrate`, `seed` and `server` as separate CLI commands.
-
-Backend env now uses separate database variables:
+Базовые переменные описаны в `packages/api/.env.example`:
 
 - `DB_HOST`
 - `DB_PORT`
@@ -70,19 +100,24 @@ Backend env now uses separate database variables:
 - `DB_POOL_SIZE`
 - `API_HOST`
 - `API_PORT`
+- `WEB_PORT`
+- `VITE_API_URL`
+- `VITE_API_PROXY_TARGET`
 - `SESSION_COOKIE_NAME`
 - `SESSION_TTL_HOURS`
 - `SESSION_COOKIE_SECURE`
 
-## Demo credentials
+## Demo-доступ
 
-- email: `admin@edulens.local`
-- password: `admin123`
-- email: `committee@edulens.local`
-- password: `committee123`
-- email: `school1@edulens.local`
-- password: `school123`
-- email: `kindergarten1@edulens.local`
-- password: `kindergarten123`
+- `admin@edulens.local` / `admin123`
+- `committee@edulens.local` / `committee123`
+- `school1@edulens.local` / `school123`
+- `kindergarten1@edulens.local` / `kindergarten123`
 
-The demo seed stores a development password marker. Replace it with a proper hash before production use.
+Seed использует development-маркер `plain:` для паролей. Для production нужно задать безопасные хэши и отключить demo-данные.
+
+## Документация
+
+- [Быстрый локальный запуск](docs/local-run.md)
+- [Подробный run guide](docs/run.md)
+- [Описание проекта и модулей](docs/project.md)

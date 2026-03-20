@@ -1,36 +1,33 @@
 # EduLens Local Run
 
-## 1. Установка зависимостей
+Короткий сценарий для первого локального запуска проекта.
+
+## 1. Установить зависимости
 
 ```bash
 pnpm install
 ```
 
-## 2. Подготовка окружения
+## 2. Создать `.env` backend
 
 ```bash
 cp packages/api/.env.example packages/api/.env
 ```
 
-## 3. Запуск PostgreSQL
+## 3. Поднять локальный PostgreSQL
 
 ```bash
 docker compose up -d postgres
 ```
 
-## 4. Применение миграций
+## 4. Применить миграции и загрузить demo-данные
 
 ```bash
 pnpm db:migrate
-```
-
-## 5. Загрузка demo-данных
-
-```bash
 pnpm db:seed
 ```
 
-## 6. Запуск в dev-режиме
+## 5. Запустить dev-режим
 
 ```bash
 pnpm dev
@@ -40,23 +37,29 @@ pnpm dev
 
 - frontend: `http://localhost:5173`
 - backend: `http://localhost:3000`
+- API healthcheck: `http://localhost:3000/api/health`
 
-## 7. Запуск в одном адресе
-
-Если нужен запуск через собранный backend:
-
-```bash
-pnpm build
-pnpm serve:app
-```
-
-После запуска:
-
-- app: `http://localhost:3000`
-
-## 8. Demo-пользователи
+## 6. Demo-пользователи
 
 - `admin@edulens.local` / `admin123`
 - `committee@edulens.local` / `committee123`
 - `school1@edulens.local` / `school123`
 - `kindergarten1@edulens.local` / `kindergarten123`
+
+## 7. Если нужен единый адрес вместо Vite
+
+Собрать проект и запустить backend, который отдает frontend сам:
+
+```bash
+pnpm build
+pnpm db:migrate:prod
+pnpm db:seed:prod
+pnpm --filter @edulens/api start
+```
+
+Приложение будет доступно на `http://localhost:3000`.
+
+## 8. Где читать дальше
+
+- подробный запуск и production-like сценарии: [run.md](run.md)
+- описание модулей и ролей: [project.md](project.md)

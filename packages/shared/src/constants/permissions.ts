@@ -62,6 +62,60 @@ export const permissionCodes = [
 
 export type PermissionCode = (typeof permissionCodes)[number]
 
+const expandPermissionCodes = <T extends string>(
+  permissionCodes: readonly T[],
+  implications: Partial<Record<T, readonly T[]>>,
+) => {
+  const resolved = new Set<T>(permissionCodes)
+  const queue = [...permissionCodes]
+
+  while (queue.length) {
+    const permissionCode = queue.pop()
+
+    if (!permissionCode) {
+      continue
+    }
+
+    for (const impliedPermissionCode of implications[permissionCode] ?? []) {
+      if (resolved.has(impliedPermissionCode)) {
+        continue
+      }
+
+      resolved.add(impliedPermissionCode)
+      queue.push(impliedPermissionCode)
+    }
+  }
+
+  return Array.from(resolved).sort((left, right) => left.localeCompare(right)) as T[]
+}
+
+export const allPermissionImplications: Partial<Record<AllPermissionCode, readonly AllPermissionCode[]>> = {
+  roles_manage_all: ['roles_read_all'],
+  users_manage_all: ['users_read_all'],
+  references_manage_all: ['references_read_all'],
+  organizations_manage_all: ['organizations_read_all', 'references_read_all'],
+  employees_manage_all: ['employees_read_all', 'references_read_all'],
+  staffing_manage_all: ['staffing_read_all', 'references_read_all'],
+  reporting_periods_manage_all: ['reporting_periods_read_all'],
+  reporting_periods_review_all: ['reporting_periods_read_all'],
+}
+
+export const organizationPermissionImplications: Partial<
+  Record<OrganizationPermissionCode, readonly OrganizationPermissionCode[]>
+> = {
+  organizations_manage_current: ['organizations_read_current', 'references_read_current'],
+  employees_manage_current: ['employees_read_current', 'references_read_current'],
+  staffing_manage_current: ['staffing_read_current', 'references_read_current'],
+  reporting_periods_submit_current: ['reporting_periods_read_current'],
+}
+
+export const resolveAllPermissionCodes = (permissionCodes: readonly AllPermissionCode[]) =>
+  expandPermissionCodes(permissionCodes, allPermissionImplications)
+
+export const resolveOrganizationPermissionCodes = (
+  permissionCodes: readonly OrganizationPermissionCode[],
+) => expandPermissionCodes(permissionCodes, organizationPermissionImplications)
+
 export interface PermissionDefinition {
   code: PermissionCode
   group: PermissionGroupCode

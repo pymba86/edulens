@@ -8,6 +8,10 @@ import type {
   LoginRequestDto,
   OrganizationPermissionCode,
 } from '@edulens/shared'
+import {
+  resolveAllPermissionCodes,
+  resolveOrganizationPermissionCodes,
+} from '@edulens/shared'
 
 import { Queries } from '../deps.js'
 
@@ -77,9 +81,11 @@ const buildCurrentUser = (params: {
       email: params.user.email,
       fullName: params.user.fullName,
       contextType: 'organization',
-      allPermissionCodes: params.allPermissionCodes,
+      allPermissionCodes: resolveAllPermissionCodes(params.allPermissionCodes),
       activeOrganizationId: resolvedActiveOrganizationId,
-      activeOrganizationPermissionCodes: [...new Set(params.activeOrganizationPermissionCodes)].sort(),
+      activeOrganizationPermissionCodes: resolveOrganizationPermissionCodes(
+        params.activeOrganizationPermissionCodes,
+      ),
       organizations: params.organizations,
     }
   }
@@ -89,7 +95,7 @@ const buildCurrentUser = (params: {
     email: params.user.email,
     fullName: params.user.fullName,
     contextType: 'base',
-    allPermissionCodes: params.allPermissionCodes,
+    allPermissionCodes: resolveAllPermissionCodes(params.allPermissionCodes),
     activeOrganizationId: null,
     activeOrganizationPermissionCodes: [],
     organizations: params.organizations,

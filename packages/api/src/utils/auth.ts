@@ -5,13 +5,23 @@ import type {
   CurrentUserDto,
   OrganizationPermissionCode,
 } from '@edulens/shared'
+import {
+  resolveAllPermissionCodes,
+  resolveOrganizationPermissionCodes,
+} from '@edulens/shared'
 
 import { jsonError } from './response.js'
 
 export const getCurrentUser = (c: Context) => c.get('currentUser') as CurrentUserDto | null
 
+const getEffectiveAllPermissionCodes = (user: CurrentUserDto | null) =>
+  user ? resolveAllPermissionCodes(user.allPermissionCodes) : []
+
+const getEffectiveOrganizationPermissionCodes = (user: CurrentUserDto | null) =>
+  user ? resolveOrganizationPermissionCodes(user.activeOrganizationPermissionCodes) : []
+
 export const hasAllPermission = (user: CurrentUserDto | null, permissionCode: AllPermissionCode) =>
-  Boolean(user && user.allPermissionCodes.includes(permissionCode))
+  getEffectiveAllPermissionCodes(user).includes(permissionCode)
 
 export const hasAnyAllPermission = (
   user: CurrentUserDto | null,
@@ -27,15 +37,15 @@ export const hasCurrentOrganizationPermission = (
   Boolean(
     user
     && user.activeOrganizationId === organizationId
-    && user.activeOrganizationPermissionCodes.includes(permissionCode),
+    && getEffectiveOrganizationPermissionCodes(user).includes(permissionCode),
   )
 
 export const hasAnyCurrentOrganizationPermission = (
   user: CurrentUserDto | null,
   permissionCodes: readonly OrganizationPermissionCode[],
 ) =>
-  Boolean(user && permissionCodes.some((permissionCode) =>
-    user.activeOrganizationPermissionCodes.includes(permissionCode)))
+  Boolean(permissionCodes.some((permissionCode) =>
+    getEffectiveOrganizationPermissionCodes(user).includes(permissionCode)))
 
 export const getAccessibleOrganizationIds = (user: CurrentUserDto | null) =>
   user?.organizations.map((organization) => organization.id) ?? []

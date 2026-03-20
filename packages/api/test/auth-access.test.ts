@@ -42,6 +42,17 @@ const operatorUser: CurrentUserDto = {
   organizations: operatorOrganizations,
 }
 
+const organizationManagerUser: CurrentUserDto = {
+  id: '3',
+  email: 'manager@edulens.local',
+  fullName: 'Manager',
+  contextType: 'organization',
+  allPermissionCodes: [],
+  activeOrganizationPermissionCodes: ['staffing_manage_current'],
+  activeOrganizationId: 'org-1',
+  organizations: operatorOrganizations,
+}
+
 test('hasAllPermission returns true for granted permission', () => {
   assert.equal(hasAllPermission(adminUser, 'organizations_read_all'), true)
 })
@@ -50,4 +61,10 @@ test('assigned user can access only assigned organizations with current organiza
   assert.equal(hasCurrentOrganizationAccess(operatorUser, 'org-1', ['organizations_read_current']), true)
   assert.equal(hasCurrentOrganizationAccess(operatorUser, 'org-2', ['organizations_read_current']), false)
   assert.equal(hasCurrentOrganizationAccess(operatorUser, 'org-3', ['organizations_read_current']), false)
+})
+
+test('manage permission includes required read permissions for current organization context', () => {
+  assert.equal(hasCurrentOrganizationAccess(organizationManagerUser, 'org-1', ['staffing_read_current']), true)
+  assert.equal(hasCurrentOrganizationAccess(organizationManagerUser, 'org-1', ['references_read_current']), true)
+  assert.equal(hasCurrentOrganizationAccess(organizationManagerUser, 'org-2', ['references_read_current']), false)
 })

@@ -22,6 +22,13 @@ const staffing = useStaffing()
 const audit = useAudit()
 const selectedPeriodId = ref('')
 const positions = ref<Array<{ label: string; value: string }>>([])
+const organizationTypes = ref<Array<{ label: string; value: string }>>([])
+const feedbackType = ref<'success' | 'error' | ''>('')
+const feedbackMessage = ref('')
+const canManageOrganization = computed(() =>
+  auth.hasCurrentOrganizationAccess(organizationId.value, ['organizations_manage_current']))
+const canManageEmployeeForms = computed(() => canManageEmployees.value)
+const canManageStaffingForms = computed(() => canManageStaffing.value)
 const canReadEmployees = computed(() =>
   auth.hasCurrentOrganizationAccess(organizationId.value, ['employees_read_current', 'employees_manage_current']))
 const canManageEmployees = computed(() =>
@@ -39,6 +46,15 @@ const canReadReportingPeriods = computed(() =>
   ]))
 const canSubmitForReview = computed(() =>
   auth.hasCurrentOrganizationAccess(organizationId.value, ['reporting_periods_submit_current']))
+const organizationForm = reactive({
+  id: '',
+  name: '',
+  shortName: '',
+  organizationTypeId: '',
+  locality: '',
+  address: '',
+  isActive: true,
+})
 
 const staffingForm = reactive({
   organizationId: organizationId.value,
@@ -51,6 +67,30 @@ const staffingForm = reactive({
 })
 
 const currentSubmission = computed(() => reportingPeriods.submissions.value[0] ?? null)
+
+const clearFeedback = () => {
+  feedbackType.value = ''
+  feedbackMessage.value = ''
+}
+
+const setFeedback = (type: 'success' | 'error', message: string) => {
+  feedbackType.value = type
+  feedbackMessage.value = message
+}
+
+const syncOrganizationForm = () => {
+  if (!organizationsState.organization.value) {
+    return
+  }
+
+  organizationForm.id = organizationsState.organization.value.id
+  organizationForm.name = organizationsState.organization.value.name
+  organizationForm.shortName = organizationsState.organization.value.shortName ?? ''
+  organizationForm.organizationTypeId = organizationsState.organization.value.organizationTypeId
+  organizationForm.locality = organizationsState.organization.value.locality ?? ''
+  organizationForm.address = organizationsState.organization.value.address ?? ''
+  organizationForm.isActive = organizationsState.organization.value.isActive
+}
 
 const loadPeriodData = async () => {
   if (!selectedPeriodId.value || !canReadReportingPeriods.value) {
@@ -80,6 +120,14 @@ const loadPeriodData = async () => {
 onMounted(async () => {
   await Promise.all([
     organizationsState.loadOrganization(organizationId.value),
+    canManageOrganization.value
+      ? organizationReferenceApi.listOrganizationTypes().then((result) => {
+        organizationTypes.value = result.map((item) => ({
+          label: item.name,
+          value: item.id,
+        }))
+      })
+      : Promise.resolve(),
     canReadEmployees.value
       ? employeesState.loadEmployeesByOrganization(organizationId.value)
       : Promise.resolve(),
@@ -89,7 +137,7 @@ onMounted(async () => {
     canReadAudit.value
       ? audit.loadAuditLogs('organization', organizationId.value)
       : Promise.resolve(),
-    canManageStaffing.value
+    canManageStaffingForms.value
       ? organizationReferenceApi.listPositions().then((result) => {
         positions.value = result.map((item) => ({
           label: item.name,
@@ -100,6 +148,7 @@ onMounted(async () => {
       : Promise.resolve(),
   ])
 
+  syncOrganizationForm()
   selectedPeriodId.value = reportingPeriods.periods.value[0]?.id ?? ''
   await loadPeriodData()
 })
@@ -132,6 +181,25 @@ const handleCreateStaffing = async () => {
 const handleDeleteStaffing = async (id: string) => {
   await staffing.deleteStaffing(id)
 }
+
+const handleUpdateOrganization = async () => {
+  clearFeedback()
+
+  try {
+    await organizationsState.updateOrganization(organizationId.value, {
+      name: organizationForm.name,
+      shortName: organizationForm.shortName || null,
+      organizationTypeId: organizationForm.organizationTypeId,
+      locality: organizationForm.locality || null,
+      address: organizationForm.address || null,
+      isActive: organizationForm.isActive,
+    })
+    syncOrganizationForm()
+    setFeedback('success', 'Организация обновлена')
+  } catch (error) {
+    setFeedback('error', error instanceof Error ? error.message : 'Не удалось обновить организацию')
+  }
+}
 </script>
 
 <template>
@@ -146,10 +214,14 @@ const handleDeleteStaffing = async (id: string) => {
         </p>
       </div>
 
-      <RouterLink class="button" :to="`/organizations/${organizationId}/employees`">
+      <RouterLink v-if="canReadEmployees" class="button" :to="`/organizations/${organizationId}/employees`">
         Сотрудники
       </RouterLink>
     </header>
+
+    <div v-if="feedbackMessage" :class="['feedback', `feedback--${feedbackType}`]">
+      {{ feedbackMessage }}
+    </div>
 
     <section class="panel" v-if="organizationsState.organization.value">
       <h2>Карточка организации</h2>
@@ -167,6 +239,51 @@ const handleDeleteStaffing = async (id: string) => {
           <dd>{{ formatDateTime(organizationsState.organization.value.createdAt) }}</dd>
         </div>
       </dl>
+    </section>
+
+    <section v-if="canManageOrganization && organizationsState.organization.value" class="panel">
+      <h2>Редактирование организации</h2>
+
+      <form class="form-grid" @submit.prevent="handleUpdateOrganization">
+        <label class="field">
+          <span>Полное наименование</span>
+          <input v-model="organizationForm.name" required />
+        </label>
+        <label class="field">
+          <span>Краткое наименование</span>
+          <input v-model="organizationForm.shortName" />
+        </label>
+        <label class="field">
+          <span>Тип организации</span>
+          <select
+            v-if="organizationTypes.length"
+            v-model="organizationForm.organizationTypeId"
+            required
+          >
+            <option v-for="item in organizationTypes" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+          <input v-else :value="organizationsState.organization.value.typeName" disabled />
+        </label>
+        <label class="field">
+          <span>Населенный пункт</span>
+          <input v-model="organizationForm.locality" />
+        </label>
+        <label class="field field--wide">
+          <span>Адрес</span>
+          <input v-model="organizationForm.address" />
+        </label>
+        <label class="checkbox">
+          <div class="checkbox__control">
+            <input v-model="organizationForm.isActive" type="checkbox" />
+            <span>Организация активна</span>
+          </div>
+        </label>
+        <div class="actions">
+          <button class="button button--inline" type="submit">Сохранить</button>
+        </div>
+      </form>
     </section>
 
     <section v-if="canReadReportingPeriods" class="panel">
@@ -203,7 +320,7 @@ const handleDeleteStaffing = async (id: string) => {
     <section v-if="canReadEmployees" class="panel">
       <div class="panel__header">
         <h2>Сотрудники</h2>
-        <RouterLink v-if="canManageEmployees" class="button" :to="`/organizations/${organizationId}/employees/new`">
+        <RouterLink v-if="canManageEmployeeForms" class="button" :to="`/organizations/${organizationId}/employees/new`">
           Добавить сотрудника
         </RouterLink>
       </div>
@@ -224,7 +341,7 @@ const handleDeleteStaffing = async (id: string) => {
         <span>{{ selectedPeriodId ? 'По выбранному периоду' : 'Период не выбран' }}</span>
       </div>
 
-      <form v-if="canManageStaffing" class="staffing-form" @submit.prevent="handleCreateStaffing">
+      <form v-if="canManageStaffingForms" class="staffing-form" @submit.prevent="handleCreateStaffing">
         <label class="field">
           <span>Должность</span>
           <select v-model="staffingForm.positionId" required>
@@ -314,11 +431,36 @@ const handleDeleteStaffing = async (id: string) => {
   border-radius: 18px;
 }
 
+.feedback {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+}
+
+.feedback--success {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #166534;
+}
+
+.feedback--error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
 .panel__header {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   align-items: center;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
 }
 
 .select,
@@ -383,6 +525,23 @@ const handleDeleteStaffing = async (id: string) => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.checkbox {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.checkbox__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .actions {

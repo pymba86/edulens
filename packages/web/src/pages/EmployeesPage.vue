@@ -24,7 +24,11 @@ onMounted(async () => {
         <h1>Сотрудники организации</h1>
         <p>Полный список кадровых карточек организации</p>
       </div>
-      <RouterLink v-if="canManageEmployees" class="button" :to="`/organizations/${organizationId}/employees/new`">
+      <RouterLink
+        v-if="canManageEmployees"
+        class="button"
+        :to="`/organizations/${organizationId}/employees/new`"
+      >
         Новый сотрудник
       </RouterLink>
     </header>

@@ -41,7 +41,6 @@ export const createReferenceRoutes = ({ libraries }: AppDeps) => {
   const router = new Hono<AppBindings>()
   const requireReadAccess = (c: Context) =>
     requireAllPermissions(c, ['references_read_all', 'references_manage_all'])
-
   const requireManageAccess = (c: Context) =>
     requireAllPermissions(c, ['references_manage_all'])
 

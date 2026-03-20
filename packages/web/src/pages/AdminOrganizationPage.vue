@@ -30,6 +30,8 @@ const canReadEmployees = computed(() => auth.hasAnyAllPermission(['employees_rea
 const canManageEmployees = computed(() => auth.hasAllPermission('employees_manage_all'))
 const canReadStaffing = computed(() => auth.hasAnyAllPermission(['staffing_read_all', 'staffing_manage_all']))
 const canManageStaffing = computed(() => auth.hasAllPermission('staffing_manage_all'))
+const canManageEmployeeForms = computed(() => canManageEmployees.value)
+const canManageStaffingForms = computed(() => canManageStaffing.value)
 const canReadAudit = computed(() => auth.hasAllPermission('audit_read_all'))
 const canReadReportingPeriods = computed(() => auth.hasAnyAllPermission([
   'reporting_periods_read_all',
@@ -123,7 +125,7 @@ const loadPage = async () => {
     canReadAudit.value
       ? audit.loadAuditLogs('organization', organizationId.value)
       : Promise.resolve(),
-    canManageStaffing.value
+    canManageStaffingForms.value
       ? globalReferenceApi.listPositions().then((result) => {
         positions.value = result.map((item) => ({
           label: item.name,
@@ -313,7 +315,7 @@ watch(selectedPeriodId, async () => {
             Все сотрудники
           </RouterLink>
           <RouterLink
-            v-if="canManageEmployees"
+            v-if="canManageEmployeeForms"
             class="button"
             :to="`/admin/organizations/${organizationId}/employees/new`"
           >
@@ -338,7 +340,7 @@ watch(selectedPeriodId, async () => {
         <span>{{ selectedPeriodId ? 'По выбранному периоду' : 'Период не выбран' }}</span>
       </div>
 
-      <form v-if="canManageStaffing" class="staffing-form" @submit.prevent="handleCreateStaffing">
+      <form v-if="canManageStaffingForms" class="staffing-form" @submit.prevent="handleCreateStaffing">
         <label class="field">
           <span>Должность</span>
           <select v-model="staffingForm.positionId" required>

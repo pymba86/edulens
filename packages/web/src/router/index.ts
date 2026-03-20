@@ -3,15 +3,18 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { AllPermissionCode, OrganizationPermissionCode } from '@edulens/shared'
 
 import { useAuth } from '@/composables/useAuth'
+import AdminEmployeeDetailsPage from '@/pages/AdminEmployeeDetailsPage.vue'
 import AdminEmployeeFormPage from '@/pages/AdminEmployeeFormPage.vue'
 import AdminEmployeesPage from '@/pages/AdminEmployeesPage.vue'
 import AdminOrganizationPage from '@/pages/AdminOrganizationPage.vue'
 import DashboardPage from '@/pages/DashboardPage.vue'
+import EmployeeDetailsPage from '@/pages/EmployeeDetailsPage.vue'
 import EmployeeFormPage from '@/pages/EmployeeFormPage.vue'
 import EmployeesPage from '@/pages/EmployeesPage.vue'
 import LoginPage from '@/pages/LoginPage.vue'
 import MonitoringPage from '@/pages/MonitoringPage.vue'
 import OrganizationPage from '@/pages/OrganizationPage.vue'
+import OrganizationReferencesPage from '@/pages/OrganizationReferencesPage.vue'
 import OrganizationsPage from '@/pages/OrganizationsPage.vue'
 import ReferencesPage from '@/pages/ReferencesPage.vue'
 import ReportingPeriodsPage from '@/pages/ReportingPeriodsPage.vue'
@@ -63,13 +66,22 @@ const getDefaultAuthorizedRoute = () => {
         },
       },
       {
+        allowed: auth.hasCurrentOrganizationAccess(organizationId, ['references_read_current']),
+        route: {
+          name: 'organization-references',
+        },
+      },
+      {
         allowed: auth.hasCurrentOrganizationAccess(organizationId, ['monitoring_read_current']),
         route: {
           name: 'monitoring',
         },
       },
       {
-        allowed: auth.hasCurrentOrganizationAccess(organizationId, ['reports_read_current']),
+        allowed: auth.hasCurrentOrganizationAccess(organizationId, [
+          'reports_read_current',
+          'reports_export_current',
+        ]),
         route: {
           name: 'reports',
         },
@@ -203,10 +215,18 @@ const routes = [
   },
   {
     path: '/admin/organizations/:organizationId/employees/:employeeId',
+    name: 'admin-employee-details',
+    component: AdminEmployeeDetailsPage,
+    meta: {
+      allPermissions: ['employees_read_all', 'employees_manage_all'] as AllPermissionCode[],
+    },
+  },
+  {
+    path: '/admin/organizations/:organizationId/employees/:employeeId/edit',
     name: 'admin-employee-edit',
     component: AdminEmployeeFormPage,
     meta: {
-      allPermissions: ['employees_read_all', 'employees_manage_all'] as AllPermissionCode[],
+      allPermissions: ['employees_manage_all'] as AllPermissionCode[],
     },
   },
   {
@@ -245,6 +265,15 @@ const routes = [
     },
   },
   {
+    path: '/organization-references',
+    name: 'organization-references',
+    component: OrganizationReferencesPage,
+    meta: {
+      organizationPermissions: ['references_read_current'] as OrganizationPermissionCode[],
+      requiresOrganizationContext: true,
+    },
+  },
+  {
     path: '/organizations/:organizationId/employees',
     name: 'employees',
     component: EmployeesPage,
@@ -262,10 +291,18 @@ const routes = [
   },
   {
     path: '/organizations/:organizationId/employees/:employeeId',
+    name: 'employee-details',
+    component: EmployeeDetailsPage,
+    meta: {
+      organizationPermissions: ['employees_read_current', 'employees_manage_current'] as OrganizationPermissionCode[],
+    },
+  },
+  {
+    path: '/organizations/:organizationId/employees/:employeeId/edit',
     name: 'employee-edit',
     component: EmployeeFormPage,
     meta: {
-      organizationPermissions: ['employees_read_current', 'employees_manage_current'] as OrganizationPermissionCode[],
+      organizationPermissions: ['employees_manage_current'] as OrganizationPermissionCode[],
     },
   },
   {
@@ -282,7 +319,10 @@ const routes = [
     name: 'reports',
     component: ReportsPage,
     meta: {
-      organizationPermissions: ['reports_read_current'] as OrganizationPermissionCode[],
+      organizationPermissions: [
+        'reports_read_current',
+        'reports_export_current',
+      ] as OrganizationPermissionCode[],
       requiresOrganizationContext: true,
     },
   },
