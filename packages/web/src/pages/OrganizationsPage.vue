@@ -214,6 +214,13 @@ onMounted(async () => {
           <RouterLink v-else-if="!isAdminOrganizationsPage" class="button" :to="`/organizations/${organization.id}`">
             Открыть
           </RouterLink>
+          <RouterLink
+            v-else
+            class="button"
+            :to="`/admin/organizations/${organization.id}`"
+          >
+            Открыть
+          </RouterLink>
           <button
             v-if="isAdminOrganizationsPage && canManageOrganizations"
             class="button button--secondary"

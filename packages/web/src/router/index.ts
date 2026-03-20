@@ -3,6 +3,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { AllPermissionCode, OrganizationPermissionCode } from '@edulens/shared'
 
 import { useAuth } from '@/composables/useAuth'
+import AdminEmployeeFormPage from '@/pages/AdminEmployeeFormPage.vue'
+import AdminEmployeesPage from '@/pages/AdminEmployeesPage.vue'
+import AdminOrganizationPage from '@/pages/AdminOrganizationPage.vue'
 import DashboardPage from '@/pages/DashboardPage.vue'
 import EmployeeFormPage from '@/pages/EmployeeFormPage.vue'
 import EmployeesPage from '@/pages/EmployeesPage.vue'
@@ -172,6 +175,38 @@ const routes = [
     component: OrganizationsPage,
     meta: {
       allPermissions: ['organizations_read_all', 'organizations_manage_all'] as AllPermissionCode[],
+    },
+  },
+  {
+    path: '/admin/organizations/:id',
+    name: 'admin-organization',
+    component: AdminOrganizationPage,
+    meta: {
+      allPermissions: ['organizations_read_all', 'organizations_manage_all'] as AllPermissionCode[],
+    },
+  },
+  {
+    path: '/admin/organizations/:organizationId/employees',
+    name: 'admin-employees',
+    component: AdminEmployeesPage,
+    meta: {
+      allPermissions: ['employees_read_all', 'employees_manage_all'] as AllPermissionCode[],
+    },
+  },
+  {
+    path: '/admin/organizations/:organizationId/employees/new',
+    name: 'admin-employee-new',
+    component: AdminEmployeeFormPage,
+    meta: {
+      allPermissions: ['employees_manage_all'] as AllPermissionCode[],
+    },
+  },
+  {
+    path: '/admin/organizations/:organizationId/employees/:employeeId',
+    name: 'admin-employee-edit',
+    component: AdminEmployeeFormPage,
+    meta: {
+      allPermissions: ['employees_read_all', 'employees_manage_all'] as AllPermissionCode[],
     },
   },
   {
