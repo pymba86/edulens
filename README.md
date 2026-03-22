@@ -59,6 +59,7 @@ Demo seed создает три базовые роли:
 ## Быстрый старт
 
 ```bash
+npm install -g pnpm@latest-10
 pnpm install
 cp packages/api/.env.example packages/api/.env
 docker compose up -d postgres
